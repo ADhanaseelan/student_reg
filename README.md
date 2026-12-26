@@ -65,14 +65,14 @@ Large screens show the whole site bigger, up to 140% on screens 1820 pixels or w
 
 Every address is compared with the India Post list for its PIN code, on any device and without the Google connection. The PIN code must exist, the state and city must fit it, and the town or the area must fit it. The data is in `src/data/pins` (October 2025). To update it, download a newer list and run `tools/build_pins.py`.
 
-Once a PIN code is typed, the Area box becomes a list of its places, with a choice for typing one that is not listed. The credit that the data licence asks for is in `public/credits.txt`.
+Every new PIN code fills in the state, city and town, and replaces the ones that do not fit it. The Area box then becomes a list of its places, with a choice for typing one that is not listed. The credit that the data licence asks for is in `public/credits.txt`.
 
 ## Get location
 
 The button does something useful on every device:
 
 1. **Position and Google connected:** the full address is filled in and compared, as described below.
-2. **Position but no Google connection:** the candidate chooses from the closest PIN codes (`src/data/positions.json`). A typed PIN code more than 25 km away counts as different.
+2. **Position but no Google connection:** the closest PIN code is filled in, and the candidate can choose another one nearby (`src/data/positions.json`). A typed PIN code more than 25 km away counts as different.
 3. **No exact position** (most desktop computers, or location blocked): the candidate types the PIN code, and the state, city and town are filled in from it.
 
 Browsers give a position only on https and on localhost, so test phones on the deployed site and not on the Wi-Fi address.

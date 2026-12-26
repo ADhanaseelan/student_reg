@@ -9,7 +9,7 @@ import Turnstile from './components/Turnstile.jsx'
 import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
-import { compareAddress, compareDistance } from './lib/matchPlace.js'
+import { addressFromPin, compareAddress, compareDistance } from './lib/matchPlace.js'
 import { lookUpPin, pinResult } from './lib/pins.js'
 import { moveOnEnter } from './lib/enterKey.js'
 import { registerCandidate } from './lib/api.js'
@@ -36,14 +36,14 @@ const KEY = 'kipi-application'
 const load = () => {
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY))
-    return d?.form ? { ...blank(), ...d.form, consent: false } : null
+    return d?.form ? { form: { ...blank(), ...d.form, consent: false }, byPin: d.byPin || {} } : null
   } catch { return null }
 }
 const save = (d) => { try { d ? sessionStorage.setItem(KEY, JSON.stringify(d)) : sessionStorage.removeItem(KEY) } catch { /* storage is blocked: the form still works */ } }
 
 export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [saved] = useState(load)
-  const [form, setForm] = useState(saved || blank)
+  const [form, setForm] = useState(() => saved?.form || blank())
   const [file, setFile] = useState(null)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
@@ -54,8 +54,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
   const [reading, setReading] = useState('')
   const [place, setPlace] = useState(null) // address found by Get location, kept in memory only
-  const [helping, setHelping] = useState(false) // fill the address from the PIN code, because there is no exact address
-  const byHelp = useRef({}) // what the PIN code filled in, so that a new PIN code can replace it
+  const [askPin, setAskPin] = useState(false) // Get location found no position and there is no PIN code yet
+  const byHelp = useRef(saved?.byPin || {}) // what the PIN code filled in, so that a new PIN code can replace it
   const [typeArea, setTypeArea] = useState(false) // the area is not in the list, so it is typed
   const [pinData, setPinData] = useState(null) // India Post names for the typed PIN code
   const readCount = useRef(0)
@@ -69,7 +69,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const p = (name) => ({ auto: auto.has(name), id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
 
   useEffect(() => { if (choice) setForm((f) => ({ ...f, jobId: choice.jobId || '', department: DEPARTMENTS.includes(choice.department) ? choice.department : f.department })) }, [choice])
-  useEffect(() => { if (!done) save({ form }) }, [form, done])
+  useEffect(() => { if (!done) save({ form, byPin: byHelp.current }) }, [form, done])
   useEffect(() => { if (done) { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: 'center' }) } }, [done])
 
   const job = jobs.find((j) => j.id === form.jobId)
@@ -90,16 +90,21 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   }, [form.pin])
   const pin = form.pin.trim()
   const entry = pinData?.pin === pin ? pinData.list[pin] : null
-  useEffect(() => {
-    if (!helping || !entry) return
-    const [state, town, district] = entry
-    const free = (f, n) => !f[n].trim() || f[n] === byHelp.current[n]
-    const f = live.current
-    const use = { ...(state && { state }), ...(district && free(f, 'currentCity') && { currentCity: district }), ...(free(f, 'town') && { town }), ...(free(f, 'area') && { area: '' }) }
-    byHelp.current = use
+  // Returns true when there is a known PIN code to fill the address from.
+  function fillFromPin() {
+    if (!entry) return false
+    // An address from Google is exact, so it is left alone.
+    if (place && !place.near && check.result === 'same') return true
+    const use = addressFromPin(live.current, pin, pinData.list, byHelp.current)
+    byHelp.current = { ...byHelp.current, ...use }
+    if (use.area === '') setTypeArea(false)
     setForm((old) => ({ ...old, ...use }))
     setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !use[k])))
-  }, [helping, entry])
+    return true
+  }
+  // Every new PIN code updates the places at once.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fillFromPin() }, [entry])
   // Once the PIN code is known, the area is chosen from its post offices. An area that was typed first is kept.
   const places = entry ? [...new Set(entry.slice(3))] : []
   const listed = places.length > 0 && !typeArea && (!form.area || places.includes(form.area))
@@ -147,8 +152,13 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   function found(next) {
     const now = live.current
     setPlace(next)
-    setHelping(Boolean(next.near))
-    if (next.near) return set('locationAway', false)
+    setAskPin(false)
+    if (next.near) {
+      set('locationAway', false)
+      if (now.pin.trim()) return fillFromPin()
+      next.auto = next.near[0].pin
+      return set('pin', next.auto)
+    }
     const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => now[n].trim())
     // The state starts as Tamil Nadu, so it counts as typed only when another part is.
     if (!typed) return putAddress(next.address)
@@ -157,8 +167,9 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   }
   function noPosition() {
     setPlace(null)
-    setHelping(true)
-    if (!/^\d{6}$/.test(live.current.pin.trim())) setTimeout(() => document.getElementById('pin')?.focus(), 60)
+    if (/^\d{6}$/.test(live.current.pin.trim())) return
+    setAskPin(true)
+    setTimeout(() => document.getElementById('pin')?.focus(), 60)
   }
   // From the list of PIN codes near the candidate. A different address is replaced, an unfinished one is completed.
   function choosePin(value) {
@@ -198,7 +209,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
     setForm(blank())
     setPlace(null)
-    setHelping(false)
+    setAskPin(false)
+    byHelp.current = {}
     setTypeArea(false)
     setFile(null)
     setAuto(new Set())
@@ -278,7 +290,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
           <Field label="Town" maxLength={80} {...addressField('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
-          <GetLocation place={place} check={check} pin={pin} askPin={helping && !place && !/^\d{6}$/.test(pin)}
+          <GetLocation place={place} check={check} pin={pin} askPin={askPin && !place && !/^\d{6}$/.test(pin)} onStart={fillFromPin}
             away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
             onReplace={() => putAddress(place.address)} onPin={choosePin} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { samePlace, compareAddress, compareDistance, closestPins, checkPin } from '../src/lib/matchPlace.js'
+import { samePlace, compareAddress, compareDistance, closestPins, addressFromPin, checkPin } from '../src/lib/matchPlace.js'
 import { loadBackend } from './gas-mock.mjs'
 
 test('spelling variations of one place are the same', () => {
@@ -46,4 +46,12 @@ test('without Google, the PIN code is compared by distance', () => {
   const near = Object.assign(all.slice(0, 8), { km: Object.fromEntries(all.map((p) => [p.pin, p.km])) })
   const result = (pin) => compareDistance({ pin }, near).result
   assert.deepEqual([result('638051'), result('638052'), result('600001'), result('636001'), result(''), result('638714')], ['same', 'same', 'different', 'different', 'incomplete', 'unknown'])
+})
+
+test('a new PIN code replaces the places of the old one, and keeps what fits', () => {
+  const list = JSON.parse(fs.readFileSync(new URL('../src/data/pins/63.json', import.meta.url)))
+  const old = { currentCity: 'Tiruppur', town: 'Kangayam', area: 'Kangayam North', state: 'Tamil Nadu' }
+  assert.deepEqual(addressFromPin(old, '638051', list, old), { state: 'Tamil Nadu', currentCity: 'Erode', town: 'Chennimalai', area: '' })
+  assert.deepEqual(addressFromPin({ currentCity: 'Erodu', town: 'Chenimalai', area: 'My Village', state: 'Kerala' }, '638051', list), { state: 'Tamil Nadu' })
+  assert.deepEqual(addressFromPin({ currentCity: '', town: '', area: '', state: '' }, '638701', list), { state: 'Tamil Nadu', currentCity: 'Tiruppur', town: 'Kangayam' })
 })

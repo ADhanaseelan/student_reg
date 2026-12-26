@@ -66,6 +66,27 @@ export function compareAddress(form, place) {
   return { rows, result: has('different') ? 'different' : has('empty') ? 'incomplete' : sure ? 'same' : 'unknown' }
 }
 
+// Suburbs use the name of the big city nearby, such as Chennai for a PIN code in Chengalpattu district.
+export function fitsPin(value, pin, list) {
+  const [, , ...names] = list[pin]
+  const near = new Set(Object.entries(list).filter(([p]) => p.slice(0, 3) === pin.slice(0, 3)).map(([, v]) => v[2]))
+  return [...names, ...near].some((n) => samePlace(value, n))
+}
+
+// The state, city, town and area for a PIN code. What the candidate typed is kept when it fits; auto holds what an earlier PIN code filled in.
+export function addressFromPin(form, pin, list, auto = {}) {
+  const [state, town, district, ...rest] = list[pin]
+  const old = (n) => !form[n].trim() || form[n] === auto[n]
+  const areaFits = !old('area') && fitsPin(form.area, pin, list)
+  const out = {}
+  if (state) out.state = state
+  if (old('currentCity') || !fitsPin(form.currentCity, pin, list)) out.currentCity = district
+  if (old('town') || (!areaFits && !fitsPin(form.town, pin, list))) out.town = town
+  // An area typed by hand may be a small village that is not listed.
+  if (form.area && form.area === auto.area && ![district, ...rest].includes(form.area)) out.area = ''
+  return out
+}
+
 // Compares the typed address with the India Post names for its PIN code. list: { pin: [state, main town, district, ...places] }
 export function checkPin(form, list) {
   const pin = form.pin.trim()
@@ -74,9 +95,7 @@ export function checkPin(form, list) {
   const [state, , ...names] = entry
   const errors = {}
   if (state && form.state && form.state !== state) errors.state = `PIN code ${pin} is in ${state}.`
-  // Suburbs use the name of the big city nearby, such as Chennai for a PIN code in Chengalpattu district.
-  const near = [...new Set(Object.entries(list).filter(([p]) => p.slice(0, 3) === pin.slice(0, 3)).map(([, v]) => v[2]))]
-  const fits = (v) => [...names, ...near].some((n) => samePlace(v, n))
+  const fits = (v) => fitsPin(v, pin, list)
   const examples = [...new Set(names.slice(0, 4))].join(', ')
   if (form.currentCity.trim() && !fits(form.currentCity)) errors.currentCity = `This does not match PIN code ${pin}. Use your city or district, such as ${names[0]}.`
   // Small villages and streets may not be listed, so one of the two is enough.
