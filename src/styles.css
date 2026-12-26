@@ -163,7 +163,7 @@ h3:focus { outline: 0; }
 /* Application form */
 .glass { background: rgb(12 22 34 / .88); border: 1px solid #a4632b; border-radius: 20px; padding: clamp(20px, 3.200vw, 44px); }
 .form-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-.form-title h3 { font-size: 24px; text-transform: uppercase; }
+.form-title h3 { font-size: 24px; }
 .form section { padding-top: 34px; }
 .keys { margin-top: 14px; }
 .keys + section { padding-top: 22px; }
@@ -196,7 +196,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--orange); width: 21
 .yes-no > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .yes-no label { display: flex; justify-content: space-between; align-items: center; min-height: 58px; border: 1px solid #60717f; border-radius: 11px; background: #16222e; padding: 10px 18px; font-weight: 600; cursor: pointer; }
 .yes-no label:has(:checked) { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); background: #2d2614; }
-.choice label { display: inline-flex; align-items: center; gap: 9px; min-height: 34px; margin-right: 24px; }
+.choice label { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-right: 24px; }
 .choice legend { margin-bottom: 2px; }
 .check { display: flex; gap: 13px; align-items: center; min-height: 44px; cursor: pointer; }
 .notice { background: #2d2614; border-left: 3px solid var(--yellow); border-radius: 0 8px 8px 0; padding: 13px 18px; }
@@ -377,12 +377,19 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
   .foot p a, .foot nav a { padding: 10px 0; }
   .site-head .button { white-space: nowrap; }
 }
+@media (max-width: 1080px) {
+  .foot p a, .foot nav a { padding: 9px 0; }
+  .half input[type=date] { padding-inline: 10px 6px; font-size: 16px; }
+}
+/* The Enter key hint is for keyboards. */
+@media (hover: none) and (pointer: coarse) { .keys { display: none; } }
+@media (max-width: 335px) { .grid > .half { grid-column: 1 / -1; } }
 @media (max-width: 360px) {
   .logo small { display: none; }
   .hero h1 { font-size: 19.500vw; }
-  .chip { padding: 5px 8px; font-size: 11.500px; }
+  .chip { padding: 5px 8px; font-size: 12px; }
   .yes-no label { padding: 10px 12px; font-size: 15px; gap: 6px; }
-  .grid > .half { grid-column: 1 / -1; }
+  .grid > .half:has(#dob, #gender) { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .match { padding: 14px; }

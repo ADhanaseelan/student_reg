@@ -6,7 +6,7 @@ import ExperienceList, { emptyExperience } from './components/ExperienceList.jsx
 import GetLocation from './components/GetLocation.jsx'
 import ResumeUpload from './components/ResumeUpload.jsx'
 import Turnstile from './components/Turnstile.jsx'
-import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
+import { CANDIDATE_TYPES, MAX_PURPOSE, MAX_SKILLS, MAX_ABOUT, countSkills, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
 import { addressFromPin, compareAddress, compareDistance } from './lib/matchPlace.js'
@@ -320,8 +320,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       <section>
         <h4>4. Skills and preferences</h4>
         <div className="grid">
-          <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used. Press Shift + Enter for a new line.`} {...p('introduction')} />
-          <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
+          <Field label="Short introduction" wide area rows={2} maxLength={MAX_ABOUT} hint={`30 to ${MAX_ABOUT} characters. ${form.introduction.length} used.`} {...p('introduction')} />
+          <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={MAX_ABOUT} hint={`Up to ${MAX_SKILLS} skills, with a comma between them. ${countSkills(form.skills)} of ${MAX_SKILLS} skills, ${form.skills.length} of ${MAX_ABOUT} characters used.`} {...p('skills')} />
           <Field label="Preferred department" options={DEPARTMENTS} {...p('department')} />
           {form.department === 'Other Departments' && <Field label="Which department?" maxLength={80} {...p('otherDepartment')} />}
           <Field label="When can you join?" options={JOIN_BY} {...p('joinBy')} />
