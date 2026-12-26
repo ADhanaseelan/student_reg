@@ -18,6 +18,10 @@ Use a company Google account, not a personal one. That account owns all candidat
 
 When you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version. This keeps the same URL.
 
+### When applications are not saved
+
+In the Apps Script editor choose `testSave` and press Run. The log says whether saving works, or shows the exact error. It removes its own test entry. The website also shows an error code: `SERVER` (Apps Script failed: run `testSave`), `ADDRESS` (wrong `VITE_API_URL`, or access is not Anyone), `BLOCKED` (an ad blocker or no connection) or `TIMEOUT`.
+
 ### Open the applications in Excel
 
 Every application is saved in the spreadsheet at once. To get an Excel file, use File > Download > Microsoft Excel (.xlsx), or the "Download as Excel" link that `setup` shows. Each click gives the newest data. The Excel file is a copy: change the Application Status in the spreadsheet, not in the copy.
