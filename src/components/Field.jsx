@@ -23,13 +23,13 @@ export default function Field({ id, label, error, hint, optional, half, options,
   )
 }
 
-export function YesNo({ id, label, hint, error, value, onChange, auto }) {
+export function YesNo({ id, label, options = ['Yes', 'No'], hint, error, value, onChange, auto }) {
   return (
     <fieldset className="field wide yes-no" aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}>
       <legend>{label}<span className="star" aria-hidden="true">{'\u00a0*'}</span></legend>
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <div>
-        {['Yes', 'No'].map((v) => (
+        {options.map((v) => (
           <label key={v}>{v}<input type="radio" id={`${id}-${v}`} name={id} checked={value === v} aria-invalid={error ? true : undefined} onChange={() => onChange(v)} /></label>
         ))}
       </div>

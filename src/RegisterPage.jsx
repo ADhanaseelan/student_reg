@@ -2,33 +2,35 @@ import { newId } from './lib/id.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Field, { YesNo } from './components/Field.jsx'
 import EducationList, { emptyEducation } from './components/EducationList.jsx'
+import ExperienceList, { emptyExperience } from './components/ExperienceList.jsx'
+import GetLocation from './components/GetLocation.jsx'
 import ResumeUpload from './components/ResumeUpload.jsx'
 import Turnstile from './components/Turnstile.jsx'
-import { DEPARTMENTS, DEMO, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
+import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, DEMO, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
 import { registerCandidate } from './lib/api.js'
 import { niceDate } from './lib/jobs.js'
 
 const blank = () => ({
-  jobId: '', firstName: '', lastName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', address1: '', address2: '', city: '', state: 'Tamil Nadu', pin: '', relocate: '',
-  introduction: '', skills: '', hasExperience: '', experienceYears: '', experienceDetails: '',
+  jobId: '', firstName: '', lastName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', currentCity: '', street: '', area: '', town: '', state: 'Tamil Nadu', pin: '', relocate: '',
+  introduction: '', skills: '', purpose: '', candidateType: '', experienceYears: '', experience: [emptyExperience()],
   highestQualification: '', isStudent: '', gradYear: '', education: [emptyEducation()],
   department: '', otherDepartment: '', siteWork: '', joinBy: '', consent: false, website: '',
 })
 
 const STEPS = [
   ['Resume', ['resume']],
-  ['Basic details', ['firstName', 'lastName', 'fatherName', 'dob', 'gender', 'mobile', 'email', 'address1', 'address2', 'city', 'state', 'pin', 'relocate']],
-  ['Work history and skills', ['introduction', 'skills', 'hasExperience', 'experienceYears', 'experienceDetails']],
-  ['Education', ['highestQualification', 'isStudent', 'gradYear', 'education']],
+  ['Basic details', ['firstName', 'lastName', 'fatherName', 'dob', 'gender', 'mobile', 'email', 'currentCity', 'street', 'area', 'town', 'state', 'pin', 'relocate']],
+  ['Professional experience', ['candidateType', 'experienceYears', 'experience', 'highestQualification', 'isStudent', 'gradYear', 'education']],
+  ['Skills and purpose', ['introduction', 'skills', 'purpose']],
   ['Job questions', ['jobId', 'department', 'otherDepartment', 'siteWork', 'joinBy']],
   ['Acknowledgement', ['consent']],
   ['Review and submit', []],
 ]
 const FILLED = {
   firstName: 'first name', lastName: 'last name', fatherName: "father's name", dob: 'date of birth', gender: 'gender', mobile: 'mobile number', email: 'email address',
-  address1: 'address', city: 'city', state: 'state', pin: 'PIN code', introduction: 'introduction', skills: 'skills', hasExperience: 'work experience', experienceYears: 'years of experience',
+  currentCity: 'current city', street: 'street', area: 'area', town: 'town', state: 'state', pin: 'PIN code', introduction: 'introduction', skills: 'skills', candidateType: 'fresher or experienced', experience: 'work experience', experienceYears: 'years of experience',
   highestQualification: 'highest qualification', isStudent: 'student status', gradYear: 'graduation year', education: 'education history',
 }
 const LAST = STEPS.length - 1
@@ -65,7 +67,7 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
   const moved = useRef(false)
   const onToken = useCallback((t) => setToken(t), [])
 
-  const clear = (key) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key && !(key === 'education' && k.startsWith('education.')))))
+  const clear = (key) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key && !(['education', 'experience'].includes(key) && k.startsWith(`${key}.`)))))
   const edited = (name) => setAuto((a) => (a.has(name) ? new Set([...a].filter((n) => n !== name)) : a))
   const set = (name, value) => { setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage(''); edited(name) }
   const p = (name) => ({ auto: auto.has(name), id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
@@ -104,14 +106,26 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
     const start = blank()
     const open = (name) => auto.has(name) || (name === 'education'
       ? form.education.every((e) => !e.institution && !e.qualification && !e.score)
+      : name === 'experience' ? form.experience.every((e) => !e.company && !e.role)
       : !form[name] || (name === 'state' && form.state === start.state))
     const next = {}
     for (const name of auto) next[name] = start[name]
     const names = Object.keys(details).filter((n) => n in start && open(n))
-    for (const n of names) next[n] = n === 'education' ? details.education.map((e) => ({ ...emptyEducation(), ...e })) : details[n]
+    for (const n of names) next[n] = n === 'education' ? details.education.map((e) => ({ ...emptyEducation(), ...e })) : n === 'experience' ? details.experience.map((e) => ({ ...emptyExperience(), ...e })) : details[n]
     setForm((old) => ({ ...old, ...next }))
     setAuto(new Set(names))
     setReading(status === 'ok' && !names.length ? '' : status)
+  }
+
+  // From "Get location". Typed fields are kept unless the candidate asks to replace them.
+  function fillAddress(address, replace) {
+    const found = Object.entries(address).filter(([, v]) => v)
+    const free = (n) => replace || !form[n] || auto.has(n) || n === 'state'
+    const use = Object.fromEntries(found.filter(([n]) => free(n)))
+    setForm((f) => ({ ...f, ...use }))
+    setAuto((a) => new Set([...a].filter((n) => !(n in use))))
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in use))))
+    return found.some(([n, v]) => !free(n) && form[n] !== v)
   }
 
   async function submit(e) {
@@ -119,7 +133,7 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
     if (sending) return
     const all = validate(form, file)
     if (step < LAST) {
-      const here = Object.fromEntries(Object.entries(all).filter(([k]) => stepOf(k) === step))
+      const here = Object.fromEntries(Object.entries(all).filter(([k]) => stepOf(k) === step && (step !== 2 || form.candidateType || k === 'candidateType')))
       const n = Object.keys(here).length
       return n ? showErrors(here, count(n)) : go(step + 1)
     }
@@ -162,9 +176,9 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
   const complete = (i) => i < LAST && i <= reached && i !== step && !Object.keys(all).some((k) => stepOf(k) === i)
   const review = [
     [0, [['File', file?.name]]],
-    [1, [['Name', `${form.firstName} ${form.lastName}`], ["Father's name", form.fatherName], ['Date of birth', niceDate(form.dob)], ['Gender', form.gender], ['Mobile', form.mobile], ['Email', form.email], ['Address', [form.address1, form.address2, form.city, `${form.state} ${form.pin}`].filter(Boolean).join(', ')], ['Willing to relocate', form.relocate]]],
-    [2, [['Introduction', form.introduction], ['Skills', form.skills], ['Experience', form.hasExperience === 'Yes' ? `${form.experienceYears} years. ${form.experienceDetails}` : 'Fresher']]],
-    [3, [['Highest qualification', form.highestQualification], ['Current student', form.isStudent === 'Yes' ? `Yes, graduating in ${form.gradYear}` : 'No'], ...form.education.map((r) => [r.qualification, `${[r.specialization, r.institution].filter(Boolean).join(', ')}, ${r.fromYear} to ${r.toYear}, ${r.score}${r.scoreType === 'CGPA' ? ' CGPA' : '%'}`])]],
+    [1, [['Name', `${form.firstName} ${form.lastName}`], ["Father's name", form.fatherName], ['Date of birth', niceDate(form.dob)], ['Gender', form.gender], ['Mobile', form.mobile], ['Email', form.email], ['Current city', form.currentCity], ['Address', [form.street, form.area, form.town, `${form.state} ${form.pin}`].filter(Boolean).join(', ')], ['Willing to relocate', form.relocate]]],
+    [2, [['Fresher or experienced', form.candidateType === 'Experienced' ? `Experienced, ${form.experienceYears} years` : form.candidateType], ...(form.candidateType === 'Experienced' ? form.experience.map((x) => [x.role, `${x.company}, ${x.fromYear} to ${x.current ? 'present' : x.toYear}`]) : []), ['Highest qualification', form.highestQualification], ['Current student', form.isStudent === 'Yes' ? `Yes, graduating in ${form.gradYear}` : 'No'], ...form.education.map((r) => [r.qualification, `${[r.specialization, r.institution].filter(Boolean).join(', ')}, ${r.fromYear} to ${r.toYear}, ${r.score}${r.scoreType === 'CGPA' ? ' CGPA' : '%'}`])]],
+    [3, [['Introduction', form.introduction], ['Skills', form.skills], ['Statement of purpose', form.purpose]]],
     [4, [[job ? 'Job' : 'Department', job ? job.title : form.department === 'Other Departments' ? form.otherDepartment : form.department], ['Can work on site', form.siteWork], ['Can join', form.joinBy]]],
   ]
 
@@ -220,38 +234,52 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
             <Field half label="Gender" options={GENDERS} {...p('gender')} />
             <Field label="Mobile number" type="tel" autoComplete="tel" maxLength={16} placeholder="10-digit number" {...p('mobile')} />
             <Field label="Email address" type="email" autoComplete="email" maxLength={120} {...p('email')} />
-            <Field label="Address line 1" wide placeholder="Door number, street, area" autoComplete="address-line1" maxLength={200} {...p('address1')} />
-            <Field label="Address line 2" wide optional autoComplete="address-line2" maxLength={200} {...p('address2')} />
-            <Field half label="City or town" autoComplete="address-level2" maxLength={80} {...p('city')} />
+            <h3 className="wide part">Address</h3>
+            <GetLocation onAddress={fillAddress} />
+            <Field label="Current city" autoComplete="address-level2" maxLength={80} {...p('currentCity')} />
+            <Field label="Street name" placeholder="Door number and street" autoComplete="address-line1" maxLength={200} {...p('street')} />
+            <Field label="Area or locality" maxLength={80} {...p('area')} />
+            <Field label="Town" maxLength={80} {...p('town')} />
+            <Field half label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
             <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
-            <Field label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
             <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
           </div>}
 
-          {step === 2 && <div className="grid">
+          {step === 2 && <>
+            <YesNo label="Are you a fresher or experienced?" options={CANDIDATE_TYPES} {...p('candidateType')} />
+            {form.candidateType === 'Experienced' && <>
+              <h3 className="part">Professional experience</h3>
+              {auto.has('experience') && <p className="notice edu-note">We filled in these jobs from your resume. Check every line.</p>}
+              <div className="grid"><Field label="Total years of experience" inputMode="decimal" maxLength={4} {...p('experienceYears')} /></div>
+              <ExperienceList rows={form.experience} errors={errors} onChange={(rows, key) => {
+                setForm((f) => ({ ...f, experience: rows }))
+                edited('experience')
+                setMessage('')
+                if (key) clear(key)
+              }} />
+            </>}
+            {form.candidateType && <>
+              <h3 className="part">Educational details</h3>
+              <div className="grid">
+                <Field label="Highest qualification" wide options={QUALIFICATIONS} {...p('highestQualification')} />
+                <YesNo label="Are you currently a student?" {...p('isStudent')} />
+                {form.isStudent === 'Yes' && <Field label="Expected graduation year" options={YEARS} {...p('gradYear')} />}
+              </div>
+              {auto.has('education') && <p className="notice edu-note">We filled in these qualifications from your resume. Check every line.</p>}
+              <EducationList rows={form.education} errors={errors} needsBranch={NEEDS_DEGREE.includes(form.highestQualification)} onChange={(rows, key) => {
+                setForm((f) => ({ ...f, education: rows }))
+                edited('education')
+                setMessage('')
+                if (key) clear(key)
+              }} />
+            </>}
+          </>}
+
+          {step === 3 && <div className="grid">
             <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used.`} {...p('introduction')} />
             <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
-            <YesNo label="Do you have work experience?" {...p('hasExperience')} />
-            {form.hasExperience === 'Yes' && <>
-              <Field label="Years of experience" inputMode="decimal" maxLength={4} {...p('experienceYears')} />
-              <Field label="Experience details" wide area hint="Company, role and what you worked on" maxLength={1500} {...p('experienceDetails')} />
-            </>}
+            <Field label="Statement of purpose" wide placeholder="Such as: Learn on site and become a planner" maxLength={MAX_PURPOSE} hint={`Why do you want to join us? ${form.purpose.length} of ${MAX_PURPOSE} characters used.`} {...p('purpose')} />
           </div>}
-
-          {step === 3 && <>
-            <div className="grid">
-              <Field label="Highest qualification" wide options={QUALIFICATIONS} {...p('highestQualification')} />
-              <YesNo label="Are you currently a student?" {...p('isStudent')} />
-              {form.isStudent === 'Yes' && <Field label="Expected graduation year" options={YEARS} {...p('gradYear')} />}
-            </div>
-            {auto.has('education') && <p className="notice edu-note">We filled in these qualifications from your resume. Check every line.</p>}
-            <EducationList rows={form.education} errors={errors} needsBranch={NEEDS_DEGREE.includes(form.highestQualification)} onChange={(rows, key) => {
-              setForm((f) => ({ ...f, education: rows }))
-              edited('education')
-              setMessage('')
-              if (key) clear(key)
-            }} />
-          </>}
 
           {step === 4 && <div className="grid">
             {job ? <p className="notice wide">Department: <strong>{job.department}</strong></p> : <>

@@ -6,10 +6,9 @@ import excavators from './images/excavators.jpg'
 import tipper from './images/tipper.jpg'
 import fleet from './images/readymix-fleet.jpg'
 import blockMachine from './images/block-machine.jpg'
-import blockTruck from './images/block-truck.jpg'
-import thermal from './images/thermal-plant.jpg'
 import conveyor from './images/conveyor.jpg'
-import crusher from './images/crusher.jpg'
+import thermal from './images/thermal-plant.jpg'
+import farmhouse from './images/farmhouse.jpg'
 
 export const FIGURES = [
   ['1990', 'Year the business began'],
@@ -27,24 +26,39 @@ export const PLACES = [
   { img: tipper, alt: 'Yellow Kannan tipper on the weighbridge', title: 'Weighbridge and delivery', text: 'Loads are weighed on site, then reach Erode within two hours.' },
 ]
 
-export const INNOVATIONS = [
-  { img: crusher, alt: 'Stones in the feeder of a jaw crusher', title: 'Computer vision on the jaw crusher', text: 'Cameras and AI watch the feeder in real time, so fewer people have to step in.' },
-  { img: conveyor, alt: 'Long conveyor carrying sand across the plant', title: 'Electric M-sand conveyor', text: 'It moves sand across the campus with less diesel and less manual handling.' },
-  { img: thermal, alt: 'Thermal sand drying and sieving unit', title: 'Thermal and sonic sieving', text: 'Heat and sound produce very fine, dry sand for tile work.' },
-]
-
 export const LEADERS = [
   ['Chandravathani Govindasamy', 'Managing Director'],
   ['Sowmesh Nithil Govindasamy', 'Executive Director'],
   ['Rohith Nithil Govindasamy', 'Director'],
 ]
 
+export const ABOUT = [
+  'Our Graduate Engineering Trainee (GET) programme turns new graduates into working engineers. You learn inside a running business that quarries stone, makes sand and concrete, and delivers them to building sites.',
+  'You get real-world exposure from the start and a strong base in core engineering, with experienced people beside you.',
+]
+export const LEARN = ['Real-world exposure on a working campus', 'Core engineering knowledge you can use', 'A place to learn, ask questions and grow']
+
+export const WHY = [
+  { img: blockMachine, alt: 'Control panel of the solid block machine', title: 'Real-world exposure', text: 'Work with the quarry, crushers, concrete plant and block line, not only with models and slides.' },
+  { img: thermal, alt: 'Thermal sand drying and sieving unit', title: 'Core engineering knowledge', text: 'See why machines fail, how concrete gains strength and how heat and sound sieve fine sand.' },
+  { img: conveyor, alt: 'Long conveyor carrying sand across the plant', title: 'The right place to learn and grow', text: 'One campus covers mining, materials, machines, logistics, IT and computer vision, so you can find what suits you.' },
+]
+
+// DRAFT: HR to confirm the duties and requirements.
+export const GET_JOB = {
+  summary: 'A GET works with one team at a time, learns how the plant runs and takes on real tasks with guidance.',
+  parts: [
+    ['What you will do', ['Help run and check plant equipment each day', 'Test sand, concrete and blocks for quality', 'Measure, record and report work on site', 'Help with maintenance, safety and improvement projects']],
+    ['What you will learn', ['How stone becomes sand, concrete and blocks', 'How to read site drawings and machine data', 'How to plan work and solve problems on site', 'Safe working habits']],
+    ['What you need', ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills', 'Tamil or English to work with the team']],
+  ],
+}
+export { farmhouse }
+
 // Health insurance and Provident Fund appear in KIPI's own job posts on Indeed. HR to confirm for all roles.
 export const BENEFITS = [
   ['Health insurance', 'Listed in our job posts, so a hospital visit is less of a worry.'],
   ['Provident Fund', 'Savings for your future, also listed in our job posts.'],
-  ['Work on real machines', 'The quarry, crushers, concrete plant and block line are all on hand to learn from.'],
-  ['A part in new technology', 'Computer vision, automation and electric equipment are already in use here.'],
 ]
 
 // DRAFT: HR to confirm these steps.
@@ -66,4 +80,3 @@ export const CONTACT = {
   email: 'info@kipipl.com',
   map: 'https://www.google.com/maps/search/?api=1&query=Kannan+Blue+Metals+Murugantholuvu+Chennimalai+638051',
 }
-export { blockTruck }

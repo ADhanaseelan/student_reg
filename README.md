@@ -48,9 +48,18 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 ## 6. Check before sharing the link
 
 - Register once with a PDF and once with a DOCX.
-- Confirm one row in Candidates, one row per qualification in Education, and that the resume link opens for HR.
+- Confirm one row in Candidates, one row per qualification in Education, one row per job in Experience, and that the resume link opens for HR.
 - Open the resume link in a private browser window. It must ask for sign-in.
 - Delete the test rows and files.
+
+## Start page pictures and drawings
+
+- The large photo at the top is `src/images/plant-aerial.jpg`. To use another one, such as the daylight farmhouse photo, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Change its description in `src/Home.jsx` too.
+- The four people are drawn in code in `src/art/People.jsx`, so they stay sharp at every size.
+
+## Get location
+
+The button reads the phone's GPS position once. `Code.gs` turns it into an address with Google's Maps service, with no API key. The position is not written to the spreadsheet. It works on https and on localhost only, and needs the candidate's permission. Google allows about 1,000 lookups a day on a free account, so `MAX_LOOKUPS_PER_DAY` stops at 900.
 
 ## Job openings
 
@@ -72,7 +81,7 @@ If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` s
 
 All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
 
-**HR must confirm before launch:** `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps are a draft.
+**HR must confirm before launch:** `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps and the `GET_JOB` job description are drafts.
 
 ## Filling the form from a resume
 

@@ -115,9 +115,12 @@ function address(lines) {
     .map(tidy).filter((s) => s && !STATES.some((n) => n.toLowerCase().replace(/ /g, '') === s.toLowerCase().replace(/ /g, '')))
     .map((s) => (state ? tidy(s.replace(new RegExp(state.replace(' ', '\\s?'), 'i'), '')) : s)).filter(Boolean)
   const last = (parts.pop() || '').replace(/\b(dt|dist|district)\b\.?/gi, '')
-  if (/^[\p{L} .()]{3,40}$/u.test(last)) out.city = titleCase(tidy(last))
+  if (/^[\p{L} .()]{3,40}$/u.test(last)) { out.currentCity = titleCase(tidy(last)); out.town = out.currentCity }
   else if (last) parts.push(last)
-  if (found && parts.length) out.address1 = parts.join(', ').slice(0, 200)
+  if (found && parts.length) {
+    if (parts.length > 1 && /^[\p{L} .()]{3,60}$/u.test(parts.at(-1))) out.area = titleCase(parts.pop())
+    out.street = parts.join(', ').slice(0, 200)
+  }
   return out
 }
 
@@ -163,7 +166,27 @@ function education(lines) {
     .sort((a, b) => (b.toYear || (b.ongoing ? '9999' : '0')).localeCompare(a.toYear || (a.ongoing ? '9999' : '0'))).slice(0, 10)
 }
 
-// title: the largest text on the first page, when the file type tells us
+// A job starts on a line with years. The words before them are the job title and company, in either order.
+const ROLE = /\b(engineer|developer|manager|supervisor|technician|operator|analyst|executive|assistant|officer|designer|intern|trainee|consultant|lead|head|accountant|administrator|foreman|surveyor|draughtsman|draftsman|programmer|tester|specialist|associate|director)\b/i
+function jobs(lines) {
+  const out = []
+  let before = []
+  for (const raw of lines) {
+    const line = bullet(raw)
+    const years = [...line.matchAll(/\b(19[5-9]\d|20[0-4]\d)\b/g)].map((m) => m[1])
+    const current = /\b(present|till date|current|ongoing|now)\b/i.test(line)
+    if (years.length > 1 || (years.length && current)) {
+      const words = [...before, line.replace(/\(?\b(?:[A-Za-z]{3,9}\.?\s*)?(?:19|20)\d\d\b.*$/, '')].join(', ').split(/,\s*|\t|\||\s[-–—]\s|\bat\b/).map(tidy).filter((w) => w && w.length < 80)
+      const role = words.find((w) => ROLE.test(w)) || ''
+      const company = words.find((w) => w !== role) || ''
+      if (role || company) { out.push({ company, role, fromYear: years[0], toYear: current ? '' : years[1], current, work: '' }); before = []; continue }
+    }
+    if (out.length && (raw !== line || line.length > 45)) { const j = out.at(-1); j.work = tidy(`${j.work} ${line}`).slice(0, 500); before = [] }
+    else { before.push(line); if (before.length > 2) before.shift() }
+  }
+  return out.slice(0, 10)
+}
+
 export function parseResume(text, title = '') {
   title = tidy(title)
   const lines = text.replace(/\r/g, '').replace(/[\u00a0\u2002-\u200a]/g, ' ').split('\n').map((l) => l.replace(/ +/g, ' ').trimEnd())
@@ -193,10 +216,10 @@ export function parseResume(text, title = '') {
   const years = /\b(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b[^.\n]{0,25}\bexperience\b/i.exec(all)
   const work = s.experience.map(bullet).filter(Boolean)
   const intern = work.length && /\bintern(ship)?\b/i.test(work.join(' '))
-  if (years && +years[1] > 0) { out.hasExperience = 'Yes'; out.experienceYears = years[1] }
-  else if (work.length && !intern && !/\b(fresher|nil|no experience)\b/i.test(work.join(' '))) out.hasExperience = 'Yes'
-  else if (/\bfresher\b/i.test(all)) out.hasExperience = 'No'
-  if (out.hasExperience === 'Yes' && work.length) out.experienceDetails = work.join('\n').slice(0, 1500)
+  if (years && +years[1] > 0) { out.candidateType = 'Experienced'; out.experienceYears = years[1] }
+  else if (work.length && !intern && !/\b(fresher|nil|no experience)\b/i.test(work.join(' '))) out.candidateType = 'Experienced'
+  else if (/\bfresher\b/i.test(all)) out.candidateType = 'Fresher'
+  if (out.candidateType === 'Experienced') out.experience = jobs(s.experience)
 
   const records = education(s.education)
   if (records.length) {

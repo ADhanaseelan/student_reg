@@ -1,7 +1,7 @@
 // Shown only in the design preview (VITE_DEMO=true). Real openings come from the Jobs sheet.
 export const SAMPLE_JOBS = [
   {
-    id: 'J001', title: 'Graduate Engineer Trainee, Mechanical', department: 'Mechanical Engineering', location: 'Chennimalai, Erode', type: 'Full time', openings: '2', experience: 'Fresher', posted: '2026-12-26', lastDate: '2027-01-31',
+    id: 'J001', title: 'Graduate Engineering Trainee (GET), Mechanical', department: 'Mechanical Engineering', location: 'Chennimalai, Erode', type: 'Full time', openings: '2', experience: 'Fresher', posted: '2026-12-26', lastDate: '2027-01-31',
     description: 'Learn how a working crusher and sand plant runs, and help the maintenance team keep it running. You will work beside experienced engineers on the campus.',
     responsibilities: ['Inspect crushers, screens and conveyors each day', 'Help plan and carry out maintenance', 'Record breakdowns and find their causes', 'Follow site safety rules and report hazards'],
     basic: ['Diploma or B.E. in Mechanical Engineering', 'Able to read machine drawings', 'Willing to work on site'],

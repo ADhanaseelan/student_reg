@@ -9,6 +9,9 @@ const CONFIG = {
   MIN_FILE_BYTES: 1024,
   MIN_AGE: 18,
   MAX_EDUCATION: 10,
+  MAX_EXPERIENCE: 10,
+  MAX_PURPOSE: 50, // characters
+  MAX_LOOKUPS_PER_DAY: 900, // Google allows about 1,000 address lookups a day on a free account
   MAX_PER_DAY: 500, // safety limit against spam floods
   TIMEZONE: 'Asia/Kolkata',
 };
@@ -17,6 +20,7 @@ const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 const QUALIFICATIONS = ['10th / SSLC', '12th / HSC', 'ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other'];
 const NEEDS_DEGREE = ['ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate'];
 const YES_NO = ['Yes', 'No'];
+const CANDIDATE_TYPES = ['Fresher', 'Experienced'];
 const JOIN_BY = ['Immediately', 'Within 15 days', 'Within 1 month', 'Within 3 months', 'After I graduate'];
 const STATES = ['Tamil Nadu', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
 const DEPARTMENTS = ['Civil Engineering', 'Mechanical Engineering', 'ECE', 'EEE', 'Computer Science', 'Information Technology', 'Biomedical Engineering', 'Other Departments'];
@@ -29,10 +33,11 @@ const MIME = {
 
 const CANDIDATE_HEADERS = [
   'Candidate ID', 'Application Status', 'Job ID', 'Job Title', 'Department', 'Mobile Number', 'Email Address',
-  'First Name', 'Last Name', "Father's Name", 'Date of Birth', 'Gender', 'Address', 'City', 'State', 'PIN Code',
+  'First Name', 'Last Name', "Father's Name", 'Date of Birth', 'Gender', 'Current City', 'Street', 'Area / Locality', 'Town', 'State', 'PIN Code',
   'Willing to Relocate', 'Can Work On Site', 'Can Join', 'Highest Qualification', 'Degree', 'Specialization', 'Current Student', 'Graduation Year',
-  'Introduction', 'Skills', 'Experience (Years)', 'Experience Details', 'Resume File ID', 'Resume Link', 'Registration Date', 'Consent Given',
+  'Fresher / Experienced', 'Experience (Years)', 'Introduction', 'Skills', 'Statement of Purpose', 'Resume File ID', 'Resume Link', 'Registration Date', 'Consent Given',
 ];
+const EXPERIENCE_HEADERS = ['Candidate ID', 'Company', 'Job Title', 'From Year', 'To Year', 'Work Done'];
 const JOB_HEADERS = [
   'Job ID', 'Status', 'Title', 'Department', 'Location', 'Job Type', 'Openings', 'Experience', 'Posted Date', 'Last Date',
   'Description', 'Responsibilities', 'Basic Qualifications', 'Preferred Qualifications',
@@ -51,8 +56,9 @@ function setup() {
   const ss = SpreadsheetApp.create('KIPI Careers - Candidates');
   const candidates = ss.getSheets()[0].setName('Candidates');
   const education = ss.insertSheet('Education');
+  const experience = ss.insertSheet('Experience');
   const jobs = ss.insertSheet('Jobs');
-  [[candidates, CANDIDATE_HEADERS], [education, EDUCATION_HEADERS], [jobs, JOB_HEADERS]].forEach(function (pair) {
+  [[candidates, CANDIDATE_HEADERS], [education, EDUCATION_HEADERS], [experience, EXPERIENCE_HEADERS], [jobs, JOB_HEADERS]].forEach(function (pair) {
     pair[0].getRange(1, 1, 1, pair[1].length).setValues([pair[1]]).setFontWeight('bold').setBackground('#fdb913');
     pair[0].setFrozenRows(1);
     pair[0].getRange(1, 1, pair[0].getMaxRows(), pair[1].length).createFilter();
@@ -85,11 +91,67 @@ function doPost(e) {
     let body;
     try { body = JSON.parse(raw); } catch (err) { return json_({ ok: false, code: 'BAD_REQUEST' }); }
     if (!body || typeof body !== 'object') return json_({ ok: false, code: 'BAD_REQUEST' });
-    return json_(register_(body));
+    return json_(body.action === 'locate' ? locate_(body) : register_(body));
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     return json_({ ok: false, code: 'SERVER' });
   }
+}
+
+/** Turns a position into an address with Google Maps. Nothing is written to the spreadsheet. */
+function locate_(body) {
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, code: 'BAD_REQUEST' };
+  const cache = CacheService.getScriptCache();
+  const key = 'loc_' + lat.toFixed(4) + '_' + lng.toFixed(4);
+  const earlier = cache.get(key);
+  if (earlier) return JSON.parse(earlier);
+
+  const allowed = withLock_(function () {
+    const props = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+    const used = props.getProperty('LOOKUP_DAY') === today ? Number(props.getProperty('LOOKUP_COUNT')) : 0;
+    if (used >= CONFIG.MAX_LOOKUPS_PER_DAY) return false;
+    props.setProperties({ LOOKUP_DAY: today, LOOKUP_COUNT: String(used + 1) });
+    return true;
+  });
+  if (!allowed) return { ok: false, code: 'BUSY' };
+
+  const found = Maps.newGeocoder().setRegion('in').setLanguage('en').reverseGeocode(lat, lng);
+  const results = (found && found.results) || [];
+  if (!results.length) return { ok: false, code: 'NOT_FOUND' };
+  // The first result is the most exact. Later ones fill in parts that it leaves out.
+  const part = function (types) {
+    for (let t = 0; t < types.length; t++) {
+      for (let i = 0; i < results.length; i++) {
+        const hit = (results[i].address_components || []).filter(function (c) { return c.types.indexOf(types[t]) >= 0; })[0];
+        if (hit) return hit.long_name;
+      }
+    }
+    return '';
+  };
+  const first = results[0].address_components || [];
+  const street = ['premise', 'street_number', 'route'].map(function (t) {
+    const hit = first.filter(function (c) { return c.types.indexOf(t) >= 0; })[0];
+    return hit ? hit.long_name : '';
+  }).filter(String).join(', ');
+  const state = part(['administrative_area_level_1']);
+  const pin = part(['postal_code']).replace(/\s/g, '');
+  const out = {
+    ok: true,
+    text: results[0].formatted_address || '',
+    address: {
+      currentCity: part(['administrative_area_level_3', 'locality', 'administrative_area_level_2']),
+      street: street,
+      area: part(['sublocality_level_1', 'sublocality', 'neighborhood', 'sublocality_level_2']),
+      town: part(['locality', 'administrative_area_level_3']),
+      state: STATES.indexOf(state) >= 0 ? state : '',
+      pin: /^[1-9]\d{5}$/.test(pin) ? pin : '',
+    },
+  };
+  cache.put(key, JSON.stringify(out), 21600);
+  return out;
 }
 
 /** Jobs with Status "Open" whose last date has not passed. */
@@ -185,6 +247,7 @@ function save_(candidateId, d, file) {
   const ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
   const candidates = ss.getSheetByName('Candidates');
   const education = ss.getSheetByName('Education');
+  const experience = ss.getSheetByName('Experience');
   const now = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
   const match = findDuplicate_(candidates, d);
   if (match.mobile || match.email) return false;
@@ -192,16 +255,23 @@ function save_(candidateId, d, file) {
   const eduStart = write_(education, d.education.map(function (r) {
     return [candidateId, r.institution, r.qualification, r.specialization, r.fromYear, r.toYear, r.score + (r.scoreType === 'CGPA' ? ' CGPA' : '%')];
   }));
+  let expStart = 0;
   try {
+    if (d.experience.length) {
+      expStart = write_(experience, d.experience.map(function (x) {
+        return [candidateId, x.company, x.role, x.fromYear, x.current ? 'Present' : x.toYear, x.work];
+      }));
+    }
     write_(candidates, [[
       candidateId, 'New', d.jobId, d.jobTitle || 'General registration', d.department === 'Other Departments' ? 'Other: ' + d.otherDepartment : d.department, d.mobile, d.email,
-      d.firstName, d.lastName, d.fatherName, d.dob, d.gender, [d.address1, d.address2].filter(String).join(', '), d.city, d.state, d.pin,
+      d.firstName, d.lastName, d.fatherName, d.dob, d.gender, d.currentCity, d.street, d.area, d.town, d.state, d.pin,
       d.relocate, d.siteWork, d.joinBy, d.highestQualification, d.education[0].qualification, d.education[0].specialization, d.isStudent, d.gradYear,
-      d.introduction, d.skills, d.experienceYears, d.experienceDetails, file.getId(), file.getUrl(), now, 'Yes, ' + now,
+      d.candidateType, d.experienceYears, d.introduction, d.skills, d.purpose, file.getId(), file.getUrl(), now, 'Yes, ' + now,
     ]]);
     SpreadsheetApp.flush();
   } catch (err) {
     education.deleteRows(eduStart, d.education.length);
+    if (expStart) experience.deleteRows(expStart, d.experience.length);
     throw err;
   }
   return true;
@@ -275,10 +345,11 @@ function validate_(b) {
   if (!errors.mobile && (!/^[6-9]\d{9}$/.test(d.mobile) || /^(\d)\1{9}$/.test(d.mobile))) errors.mobile = 'Enter a 10-digit Indian mobile number.';
   d.email = text('email', 120, true).toLowerCase();
   if (!errors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) errors.email = 'Enter a valid email address.';
-  d.address1 = text('address1', 200, true);
-  d.address2 = text('address2', 200, false);
-  d.city = text('city', 80, true);
-  if (!errors.city && !NAME.test(d.city)) errors.city = 'Use letters only.';
+  d.street = text('street', 200, true);
+  ['currentCity', 'area', 'town'].forEach(function (n) {
+    d[n] = text(n, 80, true);
+    if (!errors[n] && !/\p{L}{2}/u.test(d[n])) errors[n] = 'Enter a place name.';
+  });
   d.state = oneOf('state', STATES);
   d.pin = text('pin', 6, true);
   if (!errors.pin && !/^[1-9]\d{5}$/.test(d.pin)) errors.pin = 'Enter a 6-digit PIN code.';
@@ -287,14 +358,37 @@ function validate_(b) {
   d.introduction = text('introduction', 1000, true);
   if (!errors.introduction && d.introduction.length < 30) errors.introduction = 'Write at least 30 characters.';
   d.skills = text('skills', 500, true);
+  d.purpose = text('purpose', CONFIG.MAX_PURPOSE, true);
+  d.candidateType = oneOf('candidateType', CANDIDATE_TYPES);
   d.experienceYears = '0';
-  d.experienceDetails = '';
-  if (oneOf('hasExperience', YES_NO) === 'Yes') {
+  d.experience = [];
+  if (d.candidateType === 'Experienced') {
     d.experienceYears = text('experienceYears', 4, true);
     if (!errors.experienceYears && !(/^\d{1,2}(\.\d)?$/.test(d.experienceYears) && Number(d.experienceYears) > 0 && Number(d.experienceYears) <= 60)) {
       errors.experienceYears = 'Enter years as a number, such as 2 or 2.5.';
     }
-    d.experienceDetails = text('experienceDetails', 1500, true);
+    const jobs = Array.isArray(b.experience) ? b.experience : [];
+    if (!jobs.length || jobs.length > CONFIG.MAX_EXPERIENCE) errors.experience = 'Add between 1 and ' + CONFIG.MAX_EXPERIENCE + ' jobs.';
+    const thisYear = new Date().getFullYear();
+    d.experience = jobs.slice(0, CONFIG.MAX_EXPERIENCE).map(function (item, i) {
+      const x = item && typeof item === 'object' ? item : {};
+      const k = function (n) { return 'experience.' + i + '.' + n; };
+      const current = x.current === true;
+      const out = {
+        company: text('company', 160, true, x, k('company')),
+        role: text('role', 120, true, x, k('role')),
+        fromYear: text('fromYear', 4, true, x, k('fromYear')),
+        toYear: current ? '' : text('toYear', 4, true, x, k('toYear')),
+        work: text('work', 500, false, x, k('work')),
+        current: current,
+      };
+      ['fromYear', 'toYear'].forEach(function (y) {
+        if (y === 'toYear' && current) return;
+        if (!errors[k(y)] && !(/^\d{4}$/.test(out[y]) && out[y] >= 1950 && out[y] <= thisYear)) errors[k(y)] = 'Enter a valid year.';
+      });
+      if (!current && !errors[k('fromYear')] && !errors[k('toYear')] && Number(out.toYear) < Number(out.fromYear)) errors[k('toYear')] = 'Must be the same as or after From year.';
+      return out;
+    });
   }
 
   d.highestQualification = oneOf('highestQualification', QUALIFICATIONS);
@@ -313,7 +407,7 @@ function validate_(b) {
   d.joinBy = oneOf('joinBy', JOIN_BY);
 
   const birthYear = errors.dob ? 0 : Number(d.dob.slice(0, 4));
-  if (b.hasExperience === 'Yes' && birthYear && !errors.experienceYears && Number(d.experienceYears) > age_(d.dob) - 14) {
+  if (d.candidateType === 'Experienced' && birthYear && !errors.experienceYears && Number(d.experienceYears) > age_(d.dob) - 14) {
     errors.experienceYears = 'This does not match your date of birth.';
   }
 

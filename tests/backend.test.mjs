@@ -9,16 +9,16 @@ let n = 0
 const person = () => { n++; return { mobile: `98765${String(10000 + n)}`, email: `test${n}@example.com` } }
 const good = (over = {}) => ({
   submissionId: crypto.randomUUID(), firstName: 'Test', lastName: 'K', fatherName: 'Parent', dob: '2000-02-29', gender: 'Female', ...person(), relocate: 'Yes',
-  address1: '12 Test Street', address2: '', city: 'Erode', state: 'Tamil Nadu', pin: '638001', highestQualification: "Bachelor's degree", isStudent: 'No', gradYear: '', jobId: '', siteWork: 'Yes', joinBy: 'Immediately', department: 'Civil Engineering',
-  introduction: 'I am a civil engineer who likes site work.', skills: 'AutoCAD', hasExperience: 'No', consent: true, website: '',
+  currentCity: 'Erode', street: '12 Test Street', area: 'Periyar Nagar', town: 'Erode', state: 'Tamil Nadu', pin: '638001', highestQualification: "Bachelor's degree", isStudent: 'No', gradYear: '', jobId: '', siteWork: 'Yes', joinBy: 'Immediately', department: 'Civil Engineering',
+  introduction: 'I am a civil engineer who likes site work.', skills: 'AutoCAD', candidateType: 'Fresher', purpose: 'Learn on site and grow', consent: true, website: '',
   education: [{ institution: 'A', qualification: 'B.E.', specialization: 'Civil', fromYear: '2017', toYear: '2021', score: '8.2', scoreType: 'CGPA' }, { institution: 'B', qualification: 'HSC', specialization: '', fromYear: '2015', toYear: '2017', score: '91', scoreType: 'Percentage' }],
   resume: { name: 'cv.pdf', data: PDF }, ...over,
 })
 
 test('browser and backend lists and limits match', () => {
   const { lists } = loadBackend().ctx
-  for (const k of ['GENDERS', 'YES_NO', 'JOIN_BY', 'STATES', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
-  for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES']) assert.equal(lists.CONFIG[k], front[k])
+  for (const k of ['GENDERS', 'YES_NO', 'CANDIDATE_TYPES', 'JOIN_BY', 'STATES', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
+  for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES', 'MAX_EXPERIENCE', 'MAX_PURPOSE']) assert.equal(lists.CONFIG[k], front[k])
 })
 
 test('saves the candidate, education rows and resume', () => {
@@ -84,7 +84,17 @@ test('refuses bad input', () => {
   field({ education: [{ ...good().education[0], specialization: '' }] }, 'education.0.specialization')
   field({ introduction: 'Hi' }, 'introduction')
   field({ relocate: '' }, 'relocate')
-  field({ hasExperience: 'Yes', experienceYears: '30', experienceDetails: 'x' }, 'experienceYears')
+  const job = { company: 'Example Works', role: 'Engineer', fromYear: '2021', toYear: '2023', current: false, work: '' }
+  const exp = (over, years = '2') => ({ candidateType: 'Experienced', experienceYears: years, experience: [{ ...job, ...over }] })
+  field(exp({}, '30'), 'experienceYears')
+  field({ ...exp({}), experience: [] }, 'experience')
+  field(exp({ company: '' }), 'experience.0.company')
+  field(exp({ toYear: '2019' }), 'experience.0.toYear')
+  field(exp({ toYear: '' }), 'experience.0.toYear')
+  field({ candidateType: '' }, 'candidateType')
+  field({ purpose: 'x'.repeat(51) }, 'purpose')
+  field({ area: '' }, 'area')
+  field({ town: '12' }, 'town')
   field({ education: [good().education[0], good().education[0]] }, 'education.1.institution')
   field({ education: [{ ...good().education[0], fromYear: '1999' }] }, 'education.0.fromYear')
   field({ email: 'nope' }, 'email')
@@ -112,10 +122,12 @@ test('accepts DOC and DOCX', () => {
 
 test('a sheet failure leaves no partial record, and a retry works', () => {
   const b = loadBackend(), body = good()
+  Object.assign(body, { candidateType: 'Experienced', experienceYears: '2', experience: [{ company: 'A', role: 'B', fromYear: '2021', toYear: '2023' }] })
   b.failOn.sheet = 'Candidates'
   assert.equal(b.post(body).code, 'SERVER')
   assert.equal(b.files[0].trashed, true)
   assert.equal(b.sheets.Education.rows.length, 1)
+  assert.equal(b.sheets.Experience.rows.length, 1)
   b.failOn.sheet = null
   assert.ok(b.post(body).ok)
 })
@@ -144,4 +156,24 @@ test('only open jobs are listed, and an application records its job', () => {
   const [head, saved] = b.sheets.Candidates.rows
   assert.equal(saved[head.indexOf('Job Title')], 'Plant Engineer')
   assert.equal(saved[head.indexOf('Department')], 'Mechanical Engineering')
+})
+
+test('experience records are saved in their own sheet', () => {
+  const b = loadBackend()
+  const out = b.post(good({ candidateType: 'Experienced', experienceYears: '4', experience: [{ company: 'One', role: 'Engineer', fromYear: '2023', toYear: '', current: true, work: 'Tests' }, { company: 'Two', role: 'Trainee', fromYear: '2021', toYear: '2023', current: false, work: '' }] }))
+  assert.ok(out.ok)
+  assert.deepEqual(b.sheets.Experience.rows.slice(1).map((x) => [...x]), [[out.candidateId, 'One', 'Engineer', '2023', 'Present', 'Tests'], [out.candidateId, 'Two', 'Trainee', '2021', '2023', '']])
+})
+
+test('a position becomes an address, is cached and is not saved', () => {
+  const b = loadBackend()
+  const r = b.post({ action: 'locate', lat: 11.341, lng: 77.7172 })
+  assert.deepEqual(r.address, { currentCity: 'Erode', street: '12, Temple Street', area: 'Periyar Nagar', town: 'Erode', state: 'Tamil Nadu', pin: '638001' })
+  b.post({ action: 'locate', lat: 11.341, lng: 77.7172 })
+  assert.equal(b.ctx.lookups, 1)
+  assert.equal(b.post({ action: 'locate', lat: 'x', lng: 1 }).code, 'BAD_REQUEST')
+  assert.equal(b.post({ action: 'locate', lat: 0, lng: 1 }).code, 'NOT_FOUND')
+  b.props.set('LOOKUP_COUNT', '900')
+  assert.equal(b.post({ action: 'locate', lat: 12, lng: 77 }).code, 'BUSY')
+  assert.equal(b.sheets.Candidates.rows.length, 1)
 })

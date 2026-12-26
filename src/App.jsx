@@ -7,7 +7,7 @@ import logo from './images/logo.jpg'
 import { DEMO } from './config.js'
 import { CONTACT } from './content.js'
 
-const LINKS = [['jobs', 'Openings'], ['company', 'Company'], ['campus', 'Campus'], ['benefits', 'Benefits'], ['location', 'Location']]
+const LINKS = [['about', 'About'], ['deliver', 'What we deliver'], ['why', 'Why join us'], ['who', 'Who should apply'], ['job', 'Job description'], ['location', 'Location']]
 const read = () => window.location.hash.slice(1)
 
 export default function App() {
@@ -40,7 +40,7 @@ export default function App() {
         <div className="wrap">
           <a href="#home" className="logo"><img src={logo} alt="Kannan Infra Projects, home" width="696" height="242" /></a>
           <nav id="menu" className={menu ? 'open' : ''} aria-label="Main">{LINKS.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>{t}</a>)}</nav>
-          {registering ? <a className="button plain" href="#home"><span className="long">Back to </span><span className="cap">home</span></a> : <a className="button" href="#register">Register<span className="long">&nbsp;now</span></a>}
+          {registering ? <a className="button plain" href="#home"><span className="long">Back to&nbsp;</span><span className="cap">home</span></a> : <a className="button" href="#register">Apply<span className="long">&nbsp;now</span></a>}
           <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}><span /></button>
         </div>
       </header>

@@ -27,7 +27,7 @@ I declare that the above is true.`)
   assert.equal(r.firstName, 'Priya'); assert.equal(r.lastName, 'S')
   assert.equal(r.mobile, '9876543210'); assert.equal(r.email, 'priya.s@example.com')
   assert.equal(r.dob, '2004-05-04'); assert.equal(r.gender, 'Female'); assert.equal(r.fatherName, 'Suresh K')
-  assert.equal(r.address1, '12, Test Street, Perundurai'); assert.equal(r.city, 'Erode'); assert.equal(r.state, 'Tamil Nadu'); assert.equal(r.pin, '638052')
+  assert.equal(r.street, '12, Test Street'); assert.equal(r.area, 'Perundurai'); assert.equal(r.town, 'Erode'); assert.equal(r.currentCity, 'Erode'); assert.equal(r.state, 'Tamil Nadu'); assert.equal(r.pin, '638052')
   assert.equal(r.skills, 'AutoCAD, SolidWorks, MS Excel')
   assert.match(r.introduction, /^To work as a mechanical/)
   assert.equal(r.highestQualification, "Bachelor's degree"); assert.equal(r.isStudent, 'Yes'); assert.equal(r.gradYear, String(y + 1))
@@ -55,8 +55,9 @@ SKILLS
 • Concrete testing
 • AutoCAD`)
   assert.equal(r.firstName, 'Arun Kumar'); assert.equal(r.lastName, 'K')
-  assert.equal(r.city, 'Erode'); assert.equal(r.pin, '638001')
-  assert.equal(r.hasExperience, 'Yes'); assert.equal(r.experienceYears, '3.5'); assert.match(r.experienceDetails, /Example Builders/)
+  assert.equal(r.town, 'Erode'); assert.equal(r.pin, '638001')
+  assert.equal(r.candidateType, 'Experienced'); assert.equal(r.experienceYears, '3.5')
+  assert.deepEqual(r.experience.map((e) => [e.company, e.role, e.fromYear, e.toYear]), [['Example Builders', 'Site Engineer', '2020', '2023']])
   assert.equal(r.education.length, 1); assert.equal(r.education[0].institution, 'Sample Institute of Technology')
   assert.equal(r.education[0].specialization, 'Civil Engineering'); assert.equal(r.education[0].fromYear, '2016'); assert.equal(r.education[0].score, '72')
   assert.equal(r.isStudent, undefined)
@@ -74,7 +75,7 @@ HSC\tSample School\t2020\t88%`)
 
 test('text that is not a resume does not invent details', () => {
   const r = parseResume('Invoice 4471\nTotal due 1200 rupees for items we sent to you.\nPlease let me be sure it will be paid.')
-  for (const k of ['email', 'mobile', 'dob', 'education', 'highestQualification', 'hasExperience']) assert.equal(r[k], undefined, k)
+  for (const k of ['email', 'mobile', 'dob', 'education', 'highestQualification', 'candidateType']) assert.equal(r[k], undefined, k)
 })
 
 test('side column first, with the name found by its size', () => {

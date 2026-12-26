@@ -1,4 +1,4 @@
-import { GENDERS, YES_NO, STATES, JOIN_BY, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
+import { GENDERS, CANDIDATE_TYPES, MAX_PURPOSE, YES_NO, STATES, JOIN_BY, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
 
 const NAME = /^(?=.*\p{L})[\p{L}\p{M} .'’-]+$/u
 const REQUIRED = 'This field is required.'
@@ -30,8 +30,9 @@ export function validate(f, file) {
   const fileError = checkFile(file)
   if (fileError) e.resume = fileError
 
-  need('firstName', 'lastName', 'fatherName', 'dob', 'mobile', 'email', 'address1', 'city', 'pin')
-  for (const n of ['firstName', 'lastName', 'fatherName', 'city']) if (!e[n] && !NAME.test(f[n].trim())) e[n] = 'Use letters only.'
+  need('firstName', 'lastName', 'fatherName', 'dob', 'mobile', 'email', 'currentCity', 'street', 'area', 'town', 'pin')
+  for (const n of ['firstName', 'lastName', 'fatherName']) if (!e[n] && !NAME.test(f[n].trim())) e[n] = 'Use letters only.'
+  for (const n of ['currentCity', 'area', 'town']) if (!e[n] && !/\p{L}{2}/u.test(f[n])) e[n] = 'Enter a place name.'
   if (!e.dob) {
     const a = age(f.dob)
     if (a === null || a > 100) e.dob = 'Enter a valid date of birth.'
@@ -45,14 +46,24 @@ export function validate(f, file) {
   pick('state', STATES)
   pick('relocate', YES_NO)
 
-  need('introduction', 'skills')
+  need('introduction', 'skills', 'purpose')
+  if (!e.purpose && f.purpose.trim().length > MAX_PURPOSE) e.purpose = `Use ${MAX_PURPOSE} characters or fewer.`
   if (!e.introduction && f.introduction.trim().length < 30) e.introduction = 'Write at least 30 characters.'
-  pick('hasExperience', YES_NO)
+  pick('candidateType', CANDIDATE_TYPES)
   const birthYear = e.dob ? 0 : +f.dob.slice(0, 4)
-  if (f.hasExperience === 'Yes') {
-    need('experienceYears', 'experienceDetails')
+  if (f.candidateType === 'Experienced') {
+    need('experienceYears')
     if (!e.experienceYears && !(/^\d{1,2}(\.\d)?$/.test(f.experienceYears.trim()) && +f.experienceYears > 0 && +f.experienceYears <= 60)) e.experienceYears = 'Enter years as a number, such as 2 or 2.5.'
     if (!e.experienceYears && birthYear && +f.experienceYears > age(f.dob) - 14) e.experienceYears = 'This does not match your date of birth.'
+    const thisYear = new Date().getFullYear()
+    f.experience.forEach((r, i) => {
+      const k = (n) => `experience.${i}.${n}`
+      for (const n of ['company', 'role', 'fromYear', ...(r.current ? [] : ['toYear'])]) {
+        if (!r[n].trim()) e[k(n)] = REQUIRED
+        else if (/Year$/.test(n) && !(/^\d{4}$/.test(r[n]) && +r[n] >= 1950 && +r[n] <= thisYear)) e[k(n)] = 'Enter a valid year.'
+      }
+      if (!r.current && !e[k('fromYear')] && !e[k('toYear')] && +r.toYear < +r.fromYear) e[k('toYear')] = 'Must be the same as or after From year.'
+    })
   }
 
   pick('highestQualification', QUALIFICATIONS)

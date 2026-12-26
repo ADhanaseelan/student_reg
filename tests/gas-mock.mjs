@@ -41,6 +41,13 @@ export function loadBackend() {
     SpreadsheetApp: { create: () => { makeSheet('Sheet1'); return ss }, openById: () => ss, flush() {} },
     DriveApp: { createFolder: () => folder, getFolderById: () => folder },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this } }) },
+    Maps: { newGeocoder: () => { const g = { setRegion: () => g, setLanguage: () => g, reverseGeocode: (lat) => {
+      ctx.lookups = (ctx.lookups || 0) + 1
+      const c = (long_name, ...types) => ({ long_name, types })
+      return { results: lat === 0 ? [] : [
+        { formatted_address: '12, Temple Street, Periyar Nagar, Erode, Tamil Nadu 638001, India', address_components: [c('12', 'premise'), c('Temple Street', 'route'), c('Periyar Nagar', 'sublocality', 'sublocality_level_1'), c('Erode', 'locality'), c('Tamil Nadu', 'administrative_area_level_1')] },
+        { formatted_address: 'Erode, Tamil Nadu 638001', address_components: [c('638001', 'postal_code')] }] }
+    } }; return g } },
     UrlFetchApp: { fetch: (_, o) => ({ getContentText: () => JSON.stringify({ success: o.payload.response === 'good' }) }) },
     Utilities: {
       base64Decode: (s) => { if (!/^[A-Za-z0-9+/=]+$/.test(s)) throw new Error('bad'); return [...new Int8Array(Buffer.from(s, 'base64'))] },
@@ -49,7 +56,7 @@ export function loadBackend() {
     },
   })
   const src = fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8')
-  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, YES_NO, JOIN_BY, STATES, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
+  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, YES_NO, CANDIDATE_TYPES, JOIN_BY, STATES, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
   ctx.setup()
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
   const get = () => JSON.parse(ctx.doGet().text)
