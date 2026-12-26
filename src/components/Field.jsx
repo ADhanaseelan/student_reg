@@ -1,4 +1,4 @@
-export default function Field({ id, label, error, hint, optional, options, area, value, onChange, wide, ...rest }) {
+export default function Field({ id, label, error, hint, optional, options, area, value, onChange, wide, auto, ...rest }) {
   const props = {
     id, name: id, value,
     onChange: (e) => onChange(e.target.value),
@@ -17,12 +17,13 @@ export default function Field({ id, label, error, hint, optional, options, area,
           {options.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : area ? <textarea rows={4} {...props} /> : <input type="text" {...props} />}
+      {auto && !error && <p className="from-resume">From your resume. Please check.</p>}
       {error && <p className="error" id={`${id}-error`}>{error}</p>}
     </div>
   )
 }
 
-export function YesNo({ id, label, hint, error, value, onChange }) {
+export function YesNo({ id, label, hint, error, value, onChange, auto }) {
   return (
     <fieldset className="field wide yes-no" aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}>
       <legend>{label}<span className="star" aria-hidden="true"> *</span></legend>
@@ -32,6 +33,7 @@ export function YesNo({ id, label, hint, error, value, onChange }) {
           <label key={v}>{v}<input type="radio" id={`${id}-${v}`} name={id} checked={value === v} aria-invalid={error ? true : undefined} onChange={() => onChange(v)} /></label>
         ))}
       </div>
+      {auto && !error && <p className="from-resume">From your resume. Please check.</p>}
       {error && <p className="error" id={`${id}-error`}>{error}</p>}
     </fieldset>
   )

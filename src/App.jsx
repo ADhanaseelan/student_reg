@@ -43,7 +43,7 @@ export default function App() {
         </div>
       </header>
       {/* Home and the form stay loaded, so going back to read about KIPI does not clear the form. */}
-      <main hidden={page !== 'home'}><Home data={data} onApply={apply} /></main>
+      <main hidden={page !== 'home'}><Home data={data} /></main>
       {page === 'jobs' && <main><JobsPage data={data} /></main>}
       {page === 'job' && <main><JobPage id={jobId} data={data} onApply={apply} /></main>}
       <main hidden={!registering}>{opened && <RegisterPage choice={choice} jobs={data.jobs} jobsReady={data.state === 'ready'} />}</main>

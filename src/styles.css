@@ -57,7 +57,6 @@ h1 { font-size: clamp(38px, 4.6vw, 64px); }
 
 .band { padding-block: clamp(64px, 8vw, 108px); }
 .pale { background: var(--wash); }
-.yellow { background: var(--yellow); }
 .company { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 40px 90px; align-items: end; }
 .company p + p { margin-top: 18px; max-width: 40em; color: var(--soft); }
 .leaders ul { list-style: none; margin-top: 14px; }
@@ -79,19 +78,6 @@ h1 { font-size: clamp(38px, 4.6vw, 64px); }
 .innovations article > div { padding-top: 15px; }
 .innovations article:first-child h3 { font-size: 30px; }
 .innovations p { color: var(--soft); margin-top: 5px; }
-
-.jobs { margin-top: 38px; background: #fff; }
-.jobs details + details { border-top: 1px solid var(--rule); }
-.jobs summary { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) 24px; gap: 20px; align-items: center; padding: 20px 28px; cursor: pointer; list-style: none; }
-.jobs summary::-webkit-details-marker { display: none; }
-.jobs summary::after { content: '+'; font: 600 28px/1 Outfit, sans-serif; text-align: center; }
-.jobs [open] summary::after { content: '\2212'; }
-.jobs summary:hover { background: var(--wash); }
-.job { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) auto; gap: 24px 40px; align-items: end; padding: 6px 28px 30px; }
-.job > div { align-self: start; }
-.job h4 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
-.job ul { padding-left: 20px; }
-.job li::marker { color: var(--amber); }
 
 .benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 72px; align-items: center; }
 .benefits img { width: 100%; height: 100%; min-height: 320px; object-fit: cover; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%); }
@@ -187,6 +173,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 21px;
 .terms { padding-left: 22px; margin-bottom: 26px; }
 .terms li { padding: 5px 0; }
 .notice { background: var(--wash); border-radius: 4px; padding: 13px 18px; }
+.fill { margin-top: 18px; }
+.fill p { margin-top: 6px; }
+.fill-hint { margin-top: 10px; }
+.edu-note { margin-top: 26px; }
+.from-resume { color: #7a5200; font-size: 15px; margin-top: 5px; }
 .upload { margin-top: 0; }
 .notice + .upload { margin-top: 18px; }
 .record { border-top: 1px solid var(--rule); padding: 18px 0 30px; margin-top: 30px; }
@@ -229,8 +220,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 21px;
   .company, .innovations, .benefits, .location, .register-grid { grid-template-columns: minmax(0, 1fr); }
   .innovations article:first-child { grid-row: auto; }
   .figures dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .job { grid-template-columns: minmax(0, 1fr); }
-  .job .button { justify-self: start; }
   .job-body { grid-template-columns: minmax(0, 1fr); gap: 34px; }
   .hiring { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .register-grid > nav { position: static; }
@@ -251,9 +240,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 21px;
   .page { padding-block: 26px 60px; }
   .page-head .field, .job-head .button { width: 100%; }
   .hiring { grid-template-columns: minmax(0, 1fr); }
-  .jobs summary { grid-template-columns: minmax(0, 1fr) 24px; gap: 3px 12px; padding: 17px 18px; }
-  .jobs summary span { grid-row: 2; color: var(--soft); }
-  .job { padding-inline: 18px; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .upload { flex-direction: column; align-items: stretch; }
   .review dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }

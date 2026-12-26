@@ -39,18 +39,6 @@ export const LEADERS = [
   ['Rohith Nithil Govindasamy', 'Director'],
 ]
 
-// DRAFT: HR to confirm the duties for each department before launch.
-export const JOBS = {
-  'Civil Engineering': { sum: 'Concrete quality, block testing and site work', do: ['Check concrete grades and block strength before dispatch', 'Coordinate pours with customer sites', 'Measure stock and quantities across the yards'], fit: 'Concrete technology, material testing, AutoCAD' },
-  'Mechanical Engineering': { sum: 'Crushers, conveyors and heavy equipment', do: ['Plan maintenance for crushers, screens and conveyors', 'Find the cause of breakdowns and reduce downtime', 'Look after excavators, loaders and mixer trucks'], fit: 'Machine maintenance, hydraulics, reading drawings' },
-  ECE: { sum: 'Sensors, cameras and plant monitoring', do: ['Install and test sensors and cameras on plant equipment', 'Keep signals and communication links reliable', 'Support the automation projects'], fit: 'Embedded systems, instrumentation, networking' },
-  EEE: { sum: 'Motors, drives and plant power', do: ['Maintain motors, drives and control panels', 'Monitor power use across the campus', 'Support electric conveyors and equipment'], fit: 'Motor drives, PLC basics, electrical safety' },
-  'Computer Science': { sum: 'Computer vision, AI and plant software', do: ['Build and improve computer vision for the plant', 'Turn plant data into useful reports', 'Develop tools used by the operations team'], fit: 'Python, computer vision, databases' },
-  'Information Technology': { sum: 'Business systems, networks and support', do: ['Run the systems for orders, weighing and stock', 'Keep networks and computers secure and working', 'Help staff use company software'], fit: 'Networking, databases, user support' },
-  'Biomedical Engineering': { sum: 'Instruments, measurement and workplace health', do: ['Support calibration of measuring instruments', 'Help with monitoring that keeps people safe at work', 'Apply sensor skills to plant projects'], fit: 'Instrumentation, sensors, data recording' },
-  'Other Departments': { sum: 'Accounts, HR, sales, stores and more', do: ['Tell us your field in the form', 'HR will match your profile with the right team'], fit: 'Any background that helps a growing company' },
-}
-
 // Health insurance and Provident Fund appear in KIPI's own job posts on Indeed. HR to confirm for all roles.
 export const BENEFITS = [
   ['Health insurance', 'Listed in our job posts, so a hospital visit is less of a worry.'],

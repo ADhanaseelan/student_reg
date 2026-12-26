@@ -70,7 +70,13 @@ If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` s
 
 All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
 
-**HR must confirm before launch:** the duties and skills under `JOBS` are drafts, and `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps are a draft.
+**HR must confirm before launch:** `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps are a draft.
+
+## Filling the form from a resume
+
+When a candidate uploads a PDF or DOCX, `src/lib/readResume.js` reads its text in the browser and `src/lib/parseResume.js` looks for the name, contact details, address, education, skills and experience. No AI service is used and nothing is sent anywhere at this point.
+
+It only fills empty fields, marks them "From your resume", and never replaces what the candidate typed. Scanned resumes and old .doc files cannot be read, so those candidates type their details. Unusual layouts may give missing or wrong values, which is why the candidate reviews every step.
 
 ## Registration rules
 

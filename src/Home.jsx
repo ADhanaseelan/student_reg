@@ -1,8 +1,8 @@
 import { JobCard, JobsStatus } from './Jobs.jsx'
 import hero from './images/plant-aerial.jpg'
-import { FIGURES, PLACES, INNOVATIONS, LEADERS, JOBS, BENEFITS, AREAS, CONTACT, HIRING, blockTruck } from './content.js'
+import { FIGURES, PLACES, INNOVATIONS, LEADERS, BENEFITS, AREAS, CONTACT, HIRING, blockTruck } from './content.js'
 
-export default function Home({ data, onApply }) {
+export default function Home({ data }) {
   return (
     <>
       <section className="hero" id="home">
@@ -55,25 +55,6 @@ export default function Home({ data, onApply }) {
           <h2>What we have achieved with technology</h2>
           <div className="innovations">
             {INNOVATIONS.map((p) => <article key={p.title}><img src={p.img} alt={p.alt} loading="lazy" /><div><h3>{p.title}</h3><p>{p.text}</p></div></article>)}
-          </div>
-        </div>
-      </section>
-
-      <section className="band yellow" id="departments">
-        <div className="wrap">
-          <h2>Find your department</h2>
-          <p className="lead">Open a department to see the kind of work it involves. HR will confirm the exact role with you.</p>
-          <div className="jobs">
-            {Object.entries(JOBS).map(([name, j], i) => (
-              <details key={name} name="job" open={i === 0}>
-                <summary><h3>{name}</h3><span>{j.sum}</span></summary>
-                <div className="job">
-                  <div><h4>What you would do</h4><ul>{j.do.map((d) => <li key={d}>{d}</li>)}</ul></div>
-                  <div><h4>Useful skills</h4><p>{j.fit}</p></div>
-                  <button type="button" className="button dark" onClick={() => onApply({ department: name })}>Register for this department</button>
-                </div>
-              </details>
-            ))}
           </div>
         </div>
       </section>

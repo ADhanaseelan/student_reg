@@ -5,6 +5,7 @@ import ResumeUpload from './components/ResumeUpload.jsx'
 import Turnstile from './components/Turnstile.jsx'
 import { DEPARTMENTS, DEMO, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
+import { readResume } from './lib/readResume.js'
 import { registerCandidate } from './lib/api.js'
 import { niceDate } from './lib/jobs.js'
 
@@ -24,6 +25,11 @@ const STEPS = [
   ['Acknowledgement', ['consent']],
   ['Review and submit', []],
 ]
+const FILLED = {
+  firstName: 'first name', lastName: 'last name', fatherName: "father's name", dob: 'date of birth', gender: 'gender', mobile: 'mobile number', email: 'email address',
+  address1: 'address', city: 'city', state: 'state', pin: 'PIN code', introduction: 'introduction', skills: 'skills', hasExperience: 'work experience', experienceYears: 'years of experience',
+  highestQualification: 'highest qualification', isStudent: 'student status', gradYear: 'graduation year', education: 'education history',
+}
 const LAST = STEPS.length - 1
 const stepOf = (key) => STEPS.findIndex(([, names]) => names.some((n) => key === n || key.startsWith(`${n}.`)))
 const YEARS = Array.from({ length: 7 }, (_, i) => String(new Date().getFullYear() + i))
@@ -50,14 +56,18 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
   const [done, setDone] = useState(null)
   const [token, setToken] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
+  const [reading, setReading] = useState('')
+  const readCount = useRef(0)
   const submissionId = useRef(crypto.randomUUID())
   const heading = useRef(null)
   const moved = useRef(false)
   const onToken = useCallback((t) => setToken(t), [])
 
   const clear = (key) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key && !(key === 'education' && k.startsWith('education.')))))
-  const set = (name, value) => { setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage('') }
-  const p = (name) => ({ id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
+  const edited = (name) => setAuto((a) => (a.has(name) ? new Set([...a].filter((n) => n !== name)) : a))
+  const set = (name, value) => { setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage(''); edited(name) }
+  const p = (name) => ({ auto: auto.has(name), id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
 
   useEffect(() => { if (choice) setForm((f) => ({ ...f, jobId: choice.jobId || '', department: choice.department || f.department })) }, [choice])
   useEffect(() => { if (!done) save({ form, reached }) }, [form, reached, done])
@@ -84,6 +94,25 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
   }
   const count = (n) => (n === 1 ? 'Correct the highlighted detail to continue.' : `Correct the ${n} highlighted details to continue.`)
 
+  // Fills empty fields, and fields an earlier resume filled. It never replaces what the candidate typed.
+  async function fillFrom(f) {
+    const run = ++readCount.current
+    setReading('busy')
+    const { status, details } = await readResume(f)
+    if (run !== readCount.current) return
+    const start = blank()
+    const open = (name) => auto.has(name) || (name === 'education'
+      ? form.education.every((e) => !e.institution && !e.qualification && !e.score)
+      : !form[name] || (name === 'state' && form.state === start.state))
+    const next = {}
+    for (const name of auto) next[name] = start[name]
+    const names = Object.keys(details).filter((n) => n in start && open(n))
+    for (const n of names) next[n] = n === 'education' ? details.education.map((e) => ({ ...emptyEducation(), ...e })) : details[n]
+    setForm((old) => ({ ...old, ...next }))
+    setAuto(new Set(names))
+    setReading(status === 'ok' && !names.length ? '' : status)
+  }
+
   async function submit(e) {
     e.preventDefault()
     if (sending) return
@@ -108,6 +137,8 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
     setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
     setForm(blank())
     setFile(null)
+    setAuto(new Set())
+    setReading('')
   }
 
   if (done) {
@@ -169,7 +200,15 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
               setFile(bad ? null : f)
               setMessage('')
               setErrors(bad ? { resume: bad } : {})
+              if (bad) { readCount.current++; setReading('') } else fillFrom(f)
             }} />
+            <div role="status">
+              {!file && !reading && <p className="hint fill-hint">Upload a PDF or DOCX and we will fill in the details we find.</p>}
+              {reading === 'busy' && <p className="notice fill">Reading your resume</p>}
+              {reading === 'ok' && <div className="notice fill"><strong>We filled in these details from your resume:</strong><p>{[...auto].map((n) => FILLED[n]).filter(Boolean).join(', ')}.</p><p>They may not all be right. Check each one in the next steps.</p></div>}
+              {reading === 'none' && <p className="notice fill">Your resume is attached, but we could not read its text. It may be a scanned image. Please type your details in the next steps.</p>}
+              {reading === 'doc' && <p className="notice fill">Your resume is attached. Details cannot be read from older .doc files, so please type them, or upload a PDF or DOCX instead.</p>}
+            </div>
           </>}
 
           {step === 1 && <div className="grid">
@@ -204,8 +243,10 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
               <YesNo label="Are you currently a student?" {...p('isStudent')} />
               {form.isStudent === 'Yes' && <Field label="Expected graduation year" options={YEARS} {...p('gradYear')} />}
             </div>
+            {auto.has('education') && <p className="notice edu-note">We filled in these qualifications from your resume. Check every line.</p>}
             <EducationList rows={form.education} errors={errors} needsBranch={NEEDS_DEGREE.includes(form.highestQualification)} onChange={(rows, key) => {
               setForm((f) => ({ ...f, education: rows }))
+              edited('education')
               setMessage('')
               if (key) clear(key)
             }} />
@@ -249,7 +290,7 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
           <p className="message" role="alert">{message}</p>
           <div className="form-actions">
             {step > 0 && <button type="button" className="button plain" disabled={sending} onClick={() => go(step - 1)}>Back</button>}
-            <button className="button" disabled={sending}>{step < LAST ? 'Continue' : sending ? 'Submitting, please wait' : 'Submit application'}</button>
+            <button className="button" disabled={sending || reading === 'busy'}>{step < LAST ? 'Continue' : sending ? 'Submitting, please wait' : 'Submit application'}</button>
           </div>
           <p className="hint saved">Your answers stay in this tab until you submit or close it.</p>
         </form>
