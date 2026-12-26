@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { DEMO } from './config.js'
 import { niceDate } from './lib/jobs.js'
 
 function Tags({ job }) {
   return (
     <ul className="tags">
-      {DEMO && <li className="sample">Sample job</li>}
       {job.type && <li>{job.type}</li>}
       {job.experience && <li>{job.experience}</li>}
       {job.posted && <li>Posted {niceDate(job.posted)}</li>}

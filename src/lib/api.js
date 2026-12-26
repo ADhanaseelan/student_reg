@@ -1,4 +1,4 @@
-import { API_URL, DEMO } from '../config.js'
+import { API_URL } from '../config.js'
 
 const MESSAGES = {
   VALIDATION: 'Some details need correcting. Check the highlighted fields and submit again.',
@@ -19,11 +19,7 @@ const toBase64 = (file) => new Promise((resolve, reject) => {
 const fail = (message, extra = {}) => ({ ok: false, message, ...extra })
 
 export async function registerCandidate(form, file, submissionId, captchaToken) {
-  if (DEMO) {
-    await new Promise((r) => setTimeout(r, 900))
-    return { ok: true, candidateId: 'KIPI-2026-00001' }
-  }
-  if (!API_URL) return fail('Registration is not connected yet. VITE_API_URL is missing.')
+  if (!API_URL) return fail('Applications are not open yet, so nothing was sent. Please try again later or write to info@kipipl.com.')
 
   let data
   try { data = await toBase64(file) } catch { return fail('Your resume could not be read. Choose the file again.') }
@@ -50,7 +46,7 @@ export async function registerCandidate(form, file, submissionId, captchaToken) 
 
 // Asks the backend for the address at a position. The position is used once and not stored in the spreadsheet.
 export async function findAddress(lat, lng) {
-  if (DEMO || !API_URL) return { ok: false, code: 'OFFLINE' }
+  if (!API_URL) return { ok: false, code: 'OFFLINE' }
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'locate', lat, lng }) })
     return await res.json()

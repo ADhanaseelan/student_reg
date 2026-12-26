@@ -63,10 +63,13 @@ function setup() {
     pair[0].setFrozenRows(1);
     pair[0].getRange(1, 1, pair[0].getMaxRows(), pair[1].length).createFilter();
   });
-  // An example row. Only rows with Status "Open" appear on the website.
+  // The first opening. Only rows with Status "Open" appear on the website.
   write_(jobs, [[
-    'J001', 'Draft', 'Example job title', 'Mechanical Engineering', 'Chennimalai, Erode', 'Full time', '1', '0 to 2 years', '2026-12-26', '2027-01-31',
-    'Write a short description here.', 'One duty per line\nSecond duty', 'One qualification per line', 'Optional, one per line',
+    'GET-001', 'Open', 'Graduate Engineering Trainee (GET), Mechanical', 'Mechanical Engineering', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
+    'Learn how a working crusher and sand plant runs, and help the maintenance team keep it running. You will work beside experienced engineers on the campus.',
+    ['Inspect crushers, screens and conveyors each day', 'Help plan and carry out maintenance', 'Record breakdowns and find their causes', 'Follow site safety rules and report hazards'].join('\n'),
+    ['Diploma or B.E. in Mechanical Engineering', 'Able to read machine drawings', 'Willing to work on site'].join('\n'),
+    ['Project or internship in a plant or workshop', 'Basic knowledge of hydraulics'].join('\n'),
   ]]);
   props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
   console.log('Spreadsheet: ' + ss.getUrl());

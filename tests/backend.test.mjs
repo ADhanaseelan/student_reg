@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as front from '../src/config.js'
@@ -143,14 +144,17 @@ test('security check and daily limit', () => {
 
 test('only open jobs are listed, and an application records its job', () => {
   const b = loadBackend()
-  assert.deepEqual(b.get().jobs, []) // the example row is a draft
+  // setup() writes the same first opening that the site shows before it is connected
+  const source = fs.readFileSync(new URL('../src/content.js', import.meta.url), 'utf8')
+  const first = new Function(`return ${/FIRST_OPENING = (\{[\s\S]*?\n\})/.exec(source)[1]}`)()
+  assert.deepEqual(b.get().jobs, [first])
   const row = (id, status, last) => [id, status, 'Plant Engineer', 'Mechanical Engineering', 'Chennimalai', 'Full time', 2, '0 to 2 years', new Date('2026-12-20T06:00:00Z'), last, 'Text', 'One\nTwo\n', 'Diploma', '']
   b.sheets.Jobs.max = 10
   b.sheets.Jobs.rows.push(row('J002', 'Open', '2099-01-31'), row('J003', 'Open', '2020-01-31'), row('J004', 'Closed', ''))
   const { jobs } = b.get()
-  assert.deepEqual(jobs.map((j) => j.id), ['J002'])
-  assert.deepEqual(jobs[0].responsibilities, ['One', 'Two'])
-  assert.equal(jobs[0].posted, '2026-12-20')
+  assert.deepEqual(jobs.map((j) => j.id), ['GET-001', 'J002'])
+  assert.deepEqual(jobs[1].responsibilities, ['One', 'Two'])
+  assert.equal(jobs[1].posted, '2026-12-20')
   assert.equal(b.post(good({ jobId: 'J003' })).code, 'JOB_CLOSED')
   assert.ok(b.post(good({ jobId: 'J002', department: '' })).ok)
   const [head, saved] = b.sheets.Candidates.rows

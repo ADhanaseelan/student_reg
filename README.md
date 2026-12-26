@@ -57,6 +57,10 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 - The photo behind the title is `src/images/farmhouse.jpg`. To use another one, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Its description is in `src/Home.jsx`.
 - The four people are drawn in code in `src/art/People.jsx`, and the card pictures and icons in `src/art/Scenes.jsx`, so they stay sharp at every size.
 
+## Page size
+
+Large screens show the whole site bigger, up to 140% on screens 1820 pixels or wider. Change the `--zoom` values at the top of `src/styles.css`.
+
 ## Get location
 
 The button reads the phone's GPS position once. `Code.gs` turns it into an address with Google's Maps service, with no API key. The position is not written to the spreadsheet. It works on https and on localhost only, and needs the candidate's permission. Google allows about 1,000 lookups a day on a free account, so `MAX_LOOKUPS_PER_DAY` stops at 900.
@@ -65,7 +69,7 @@ The button reads the phone's GPS position once. `Code.gs` turns it into an addre
 
 HR manages openings in the **Jobs** tab of the spreadsheet. No code change is needed.
 
-- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds one Draft row as an example.
+- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds the first opening, the GET role in Mechanical.
 - `Job ID` uses letters, numbers and hyphens, and must be different for each job.
 - `Department` should match one of the site's department names.
 - Put each responsibility and qualification on its own line inside the cell (Alt+Enter, or Option+Enter on a Mac).
@@ -73,7 +77,7 @@ HR manages openings in the **Jobs** tab of the spreadsheet. No code change is ne
 
 With no open jobs, the site invites candidates to register their profile.
 
-The jobs in `src/sampleJobs.js` appear only in the design preview, never on the live site.
+Until `VITE_API_URL` is set, the site shows the first opening from `src/content.js` and the form tells candidates that applications are not open yet. It never shows a success message unless the application was saved.
 
 If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` script property and run `setup` again, because the columns have changed.
 
@@ -81,7 +85,7 @@ If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` s
 
 All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
 
-**HR must confirm before launch:** `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps and the `GET_JOB` job description are drafts.
+**HR must confirm before launch:** `BENEFITS`, the `HIRING` steps, `GET_JOB` and the first opening.
 
 ## Filling the form from a resume
 

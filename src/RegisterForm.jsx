@@ -6,7 +6,7 @@ import ExperienceList, { emptyExperience } from './components/ExperienceList.jsx
 import GetLocation from './components/GetLocation.jsx'
 import ResumeUpload from './components/ResumeUpload.jsx'
 import Turnstile from './components/Turnstile.jsx'
-import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, DEMO, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
+import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
 import { registerCandidate } from './lib/api.js'
@@ -139,7 +139,6 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
         <p>Your Candidate ID</p>
         <p className="candidate-id">{done.id}</p>
         <p>Write it down or take a screenshot. Quote it whenever you contact us about your application.</p>
-        {DEMO && <p className="hint">Preview only: nothing was saved or sent.</p>}
       </div>
     )
   }

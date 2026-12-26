@@ -1,6 +1,6 @@
 import { JobCard, JobsStatus } from './Jobs.jsx'
 import RegisterForm from './RegisterForm.jsx'
-import { CivilMan, CivilWoman, Developer, Manager, Portrait, Team } from './art/People.jsx'
+import { CivilMan, CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
 import { DrawingScene, GrowScene, Icon, PlantScene } from './art/Scenes.jsx'
 import { FIGURES, PLACES, BENEFITS, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
 
@@ -9,7 +9,6 @@ const SCENES = [PlantScene, DrawingScene, GrowScene]
 const WHO = [
   [CivilWoman, 'Core engineering', 'Freshers and experienced candidates.'],
   [Developer, 'Any stream', 'Candidates who are willing to learn and adapt.'],
-  [Manager, 'Ready to explore', 'Candidates who are ready to take risks and try new things.'],
 ]
 const Label = ({ children }) => <p className="label">{children}</p>
 
@@ -46,14 +45,14 @@ export default function Home({ data, choice }) {
         </div>
       </section>
 
-      <section className="band white" id="deliver">
+      <section className="band white compact" id="deliver">
         <div className="wrap">
           <Label>Our capabilities</Label>
           <div className="head"><h2>What we deliver</h2><p>Since 1990 we have supplied building materials from our own campus near Chennimalai to Erode, Tiruppur and Namakkal districts.</p></div>
           <dl className="figures">{FIGURES.map(([n, t]) => <div key={n}><dt>{t}</dt><dd>{n}</dd></div>)}</dl>
           <p className="swipe">Swipe to see more photos</p>
           <div className="places" tabIndex={0} role="group" aria-label="Campus photos">
-            {PLACES.map((p) => <figure key={p.title}><img src={p.img} alt={p.alt} loading="lazy" /><figcaption><h3>{p.title}</h3><p>{p.text}</p></figcaption></figure>)}
+            {PLACES.map((p) => <figure key={p.title}><img src={p.img} alt={p.alt} loading="lazy" /><figcaption>{p.title}</figcaption></figure>)}
           </div>
         </div>
       </section>

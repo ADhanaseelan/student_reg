@@ -22,7 +22,7 @@ export default function GetLocation({ onAddress }) {
     const out = await findAddress(lat, lng)
     const place = { lat, lng, accuracy: Math.round(accuracy) }
     if (!out.ok) {
-      return setState({ step: 'done', ...place, text: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, note: out.code === 'OFFLINE' ? 'The address lookup works once the site is connected to Google. Please type your address.' : 'We found your position but not its address. Please type your address.' })
+      return setState({ step: 'done', ...place, text: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, note: out.code === 'OFFLINE' ? 'The address lookup is not available right now. Please type your address.' : 'We found your position but not its address. Please type your address.' })
     }
     setState({ step: 'done', ...place, text: out.text, address: out.address, kept: onAddress(out.address, false) })
   }

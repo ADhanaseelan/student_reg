@@ -15,4 +15,3 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024
 
 export const API_URL = import.meta.env?.VITE_API_URL || ''
 export const TURNSTILE_SITE_KEY = import.meta.env?.VITE_TURNSTILE_SITE_KEY || ''
-export const DEMO = import.meta.env?.VITE_DEMO === 'true'

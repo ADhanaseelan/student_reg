@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { API_URL, DEMO } from '../config.js'
-import { SAMPLE_JOBS } from '../sampleJobs.js'
+import { API_URL } from '../config.js'
+import { FIRST_OPENING } from '../content.js'
 
 // state: 'loading', 'ready' or 'error'
 export function useJobs() {
-  const [data, setData] = useState(DEMO ? { state: 'ready', jobs: SAMPLE_JOBS } : { state: API_URL ? 'loading' : 'error', jobs: [] })
+  const [data, setData] = useState(API_URL ? { state: 'loading', jobs: [] } : { state: 'ready', jobs: [FIRST_OPENING] })
   useEffect(() => {
-    if (DEMO || !API_URL) return
+    if (!API_URL) return
     fetch(API_URL).then((r) => r.json())
       .then((out) => setData(out.ok ? { state: 'ready', jobs: out.jobs } : { state: 'error', jobs: [] }))
       .catch(() => setData({ state: 'error', jobs: [] }))

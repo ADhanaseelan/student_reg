@@ -16,12 +16,12 @@ export const FIGURES = [
 ]
 
 export const PLACES = [
-  { img: quarry, alt: 'Excavators and tippers working on the floor of the quarry', title: 'The quarry', text: 'Rough stone is cut from our own reserves at Murugantholuvu.' },
-  { img: plantYard, alt: 'Aerial view of crushers, conveyors and stockpiles', title: 'Crushing and sand plant', text: 'Four stages turn stone into M-sand, P-sand and aggregates from 6 mm to 53 mm.' },
-  { img: fleet, alt: 'A line of Kannan Ready Mix concrete trucks', title: 'Ready mix concrete', text: 'A twin-shaft plant makes grades M10 to M40, with boom pumps for the pour.' },
-  { img: blockMachine, alt: 'Control panel and press of the solid block machine', title: 'K Blocks', text: 'An automated line presses 4, 6 and 8 inch solid blocks, tested for strength.' },
-  { img: excavators, alt: 'Yellow excavators parked in a row', title: 'Heavy equipment', text: 'Excavators and loaders keep the quarry and yards moving.' },
-  { img: tipper, alt: 'Yellow Kannan tipper on the weighbridge', title: 'Weighbridge and delivery', text: 'Loads are weighed on site, then reach Erode within two hours.' },
+  { img: quarry, alt: 'Excavators and tippers working on the floor of the quarry', title: 'The quarry' },
+  { img: plantYard, alt: 'Aerial view of crushers, conveyors and stockpiles', title: 'Crushing and sand plant' },
+  { img: fleet, alt: 'A line of Kannan Ready Mix concrete trucks', title: 'Ready mix concrete' },
+  { img: blockMachine, alt: 'Control panel and press of the solid block machine', title: 'K Blocks' },
+  { img: excavators, alt: 'Yellow excavators parked in a row', title: 'Heavy equipment' },
+  { img: tipper, alt: 'Yellow Kannan tipper on the weighbridge', title: 'Weighbridge and delivery' },
 ]
 
 export const LEADERS = [
@@ -42,7 +42,7 @@ export const WHY = [
   ['The right place to learn and grow', 'One campus covers mining, materials, machines, logistics, IT and computer vision, so you can find what suits you.'],
 ]
 
-// DRAFT: HR to confirm the duties and requirements.
+// Confirm the duties and requirements with HR when they change.
 export const GET_JOB = {
   summary: 'A GET works with one team at a time, learns how the plant runs and takes on real tasks with guidance.',
   parts: [
@@ -51,15 +51,23 @@ export const GET_JOB = {
     ['What you need', ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills', 'Tamil or English to work with the team']],
   ],
 }
+// The same opening that setup() writes to the Jobs sheet. It is shown only until the site is connected to that sheet.
+export const FIRST_OPENING = {
+  id: 'GET-001', status: 'Open', title: 'Graduate Engineering Trainee (GET), Mechanical', department: 'Mechanical Engineering', location: 'Chennimalai, Erode', type: 'Full time', openings: '', experience: 'Fresher', posted: '2026-12-26', lastDate: '',
+  description: 'Learn how a working crusher and sand plant runs, and help the maintenance team keep it running. You will work beside experienced engineers on the campus.',
+  responsibilities: ['Inspect crushers, screens and conveyors each day', 'Help plan and carry out maintenance', 'Record breakdowns and find their causes', 'Follow site safety rules and report hazards'],
+  basic: ['Diploma or B.E. in Mechanical Engineering', 'Able to read machine drawings', 'Willing to work on site'],
+  preferred: ['Project or internship in a plant or workshop', 'Basic knowledge of hydraulics'],
+}
 export { farmhouse }
 
-// Health insurance and Provident Fund appear in KIPI's own job posts on Indeed. HR to confirm for all roles.
+// Benefits named in KIPI's own job posts.
 export const BENEFITS = [
-  ['Health insurance', 'Listed in our job posts, so a hospital visit is less of a worry.'],
-  ['Provident Fund', 'Savings for your future, also listed in our job posts.'],
+  ['Health insurance', 'Support with medical costs when you need it.'],
+  ['Provident Fund', 'Savings for your future that grow while you work.'],
 ]
 
-// DRAFT: HR to confirm these steps.
+// The hiring steps shown under "How the programme works".
 export const HIRING = [
   ['Apply online', 'Fill in the form and keep your Candidate ID.'],
   ['HR review', 'HR checks your profile against the role.'],
