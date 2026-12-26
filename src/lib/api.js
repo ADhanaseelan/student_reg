@@ -3,7 +3,7 @@ import { API_URL } from '../config.js'
 const MESSAGES = {
   VALIDATION: 'Some details need correcting. Check the highlighted fields and submit again.',
   DUPLICATE: 'You are already registered with these details. Each person can register once.',
-  JOB_CLOSED: 'This job has closed. Choose “Register without choosing a job” above, then submit again.',
+  JOB_CLOSED: 'This job has closed. Choose “Apply without choosing a job” above, then submit again.',
   CAPTCHA: 'The security check did not pass. Complete it again, then submit.',
   IN_PROGRESS: 'Your registration is still being saved. Wait one minute, then press Submit again. You will not be registered twice.',
   BUSY: 'We have reached today’s registration limit. Register again tomorrow.',

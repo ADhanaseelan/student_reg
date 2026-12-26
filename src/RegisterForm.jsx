@@ -9,11 +9,12 @@ import Turnstile from './components/Turnstile.jsx'
 import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
+import { compareAddress } from './lib/matchPlace.js'
 import { moveOnEnter } from './lib/enterKey.js'
 import { registerCandidate } from './lib/api.js'
 
 const blank = () => ({
-  jobId: '', firstName: '', lastName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', currentCity: '', street: '', area: '', town: '', state: 'Tamil Nadu', pin: '', relocate: '',
+  jobId: '', firstName: '', lastName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', currentCity: '', street: '', area: '', town: '', state: 'Tamil Nadu', pin: '', locationAway: false, relocate: '',
   introduction: '', skills: '', purpose: '', candidateType: '', experienceYears: '', experience: [emptyExperience()],
   highestQualification: '', isStudent: '', gradYear: '', education: [emptyEducation()],
   department: '', otherDepartment: '', siteWork: '', joinBy: '', consent: false, website: '',
@@ -50,6 +51,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [attempt, setAttempt] = useState(0)
   const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
   const [reading, setReading] = useState('')
+  const [place, setPlace] = useState(null) // address found by Get location, kept in memory only
+  const [noPlace, setNoPlace] = useState(false) // Get location was tried and failed
   const readCount = useRef(0)
   const submissionId = useRef(newId())
   const heading = useRef(null)
@@ -67,13 +70,16 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const job = jobs.find((j) => j.id === form.jobId)
   // The job closed after the form was started.
   useEffect(() => { if (jobsReady && form.jobId && !job) setForm((f) => ({ ...f, jobId: '' })) }, [jobsReady, form.jobId, job])
+  const live = useRef(form) // the newest answers, because finding a position takes a few seconds
+  live.current = form
+  const check = place && compareAddress(form, place)
   const showErrors = (found, text) => {
     setErrors(found)
     setMessage(text)
     setTimeout(() => {
       const el = document.querySelector('.form [aria-invalid="true"]')
       el?.focus({ preventScroll: true })
-      el?.closest('.field, .upload, .record')?.scrollIntoView({ block: 'center' })
+      el?.closest('.field, .upload, .record, .match')?.scrollIntoView({ block: 'center' })
     }, 60)
   }
   const count = (n) => (n === 1 ? 'Correct the highlighted detail and submit again.' : `Correct the ${n} highlighted details and submit again.`)
@@ -99,27 +105,38 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setReading(status === 'ok' && !names.length ? '' : status)
   }
 
-  // From "Get location". Typed fields are kept unless the candidate asks to replace them.
-  function fillAddress(address, replace) {
-    const found = Object.entries(address).filter(([, v]) => v)
-    const free = (n) => replace || !form[n] || auto.has(n) || n === 'state'
-    const use = Object.fromEntries(found.filter(([n]) => free(n)))
-    setForm((f) => ({ ...f, ...use }))
+  // Puts the address from "Get location" in the form. Parts that were not found are left alone.
+  function putAddress(address) {
+    const use = Object.fromEntries(Object.entries(address).filter(([, v]) => v))
+    setForm((f) => ({ ...f, ...use, locationAway: false }))
     setAuto((a) => new Set([...a].filter((n) => !(n in use))))
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in use))))
-    return found.some(([n, v]) => !free(n) && form[n] !== v)
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in use) && k !== 'locationAway')))
+    setMessage('')
+  }
+  // Compares with what is typed, then fills the empty boxes. Nothing is filled when the places differ, so two addresses never mix.
+  function found(next) {
+    const now = live.current
+    setPlace(next)
+    setNoPlace(false)
+    const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => now[n].trim())
+    // The state starts as Tamil Nadu, so it counts as typed only when another part is.
+    if (!typed) return putAddress(next.address)
+    if (compareAddress(now, next).result === 'different') return set('locationAway', false)
+    putAddress(Object.fromEntries(Object.entries(next.address).filter(([n]) => !now[n].trim())))
   }
 
   async function submit(e) {
     e.preventDefault()
     if (sending) return
     const all = Object.fromEntries(Object.entries(validate(form, file)).filter(([k]) => form.candidateType || !LATER.some((n) => k === n || k.startsWith(`${n}.`))))
+    if (check?.result === 'different' && !form.locationAway) all.locationAway = 'Correct your address, or tick this box.'
     const n = Object.keys(all).length
     if (n) return showErrors(all, count(n))
     if (TURNSTILE_SITE_KEY && !token) return setMessage('Complete the security check, then submit.')
+    const locationCheck = check?.result === 'same' ? 'Matched' : check?.result === 'different' ? 'Different' : place || noPlace ? 'Not available' : 'Not checked'
     setSending(true)
     setMessage('')
-    const out = await registerCandidate(form, file, submissionId.current, token)
+    const out = await registerCandidate({ ...form, locationCheck }, file, submissionId.current, token)
     setSending(false)
     setToken('')
     setAttempt((a) => a + 1)
@@ -127,6 +144,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     save(null)
     setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
     setForm(blank())
+    setPlace(null)
+    setNoPlace(false)
     setFile(null)
     setAuto(new Set())
     setReading('')
@@ -201,7 +220,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
           <Field label="Town" maxLength={80} {...p('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
-          <GetLocation onAddress={fillAddress} />
+          <GetLocation place={place} check={check} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''}
+            onFound={found} onFailed={() => { setPlace(null); setNoPlace(true) }} onReplace={() => putAddress(place.address)} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
         </div>
       </section>

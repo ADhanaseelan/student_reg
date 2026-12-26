@@ -18,7 +18,7 @@ const good = (over = {}) => ({
 
 test('browser and backend lists and limits match', () => {
   const { lists } = loadBackend().ctx
-  for (const k of ['GENDERS', 'YES_NO', 'CANDIDATE_TYPES', 'JOIN_BY', 'STATES', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
+  for (const k of ['GENDERS', 'YES_NO', 'CANDIDATE_TYPES', 'JOIN_BY', 'STATES', 'LOCATION_CHECKS', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
   for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES', 'MAX_EXPERIENCE', 'MAX_PURPOSE']) assert.equal(lists.CONFIG[k], front[k])
 })
 
@@ -180,4 +180,13 @@ test('a position becomes an address, is cached and is not saved', () => {
   b.props.set('LOOKUP_COUNT', '900')
   assert.equal(b.post({ action: 'locate', lat: 12, lng: 77 }).code, 'BUSY')
   assert.equal(b.sheets.Candidates.rows.length, 1)
+})
+
+test('saves the location result, and adds the column to an older sheet', () => {
+  const b = loadBackend(), s = b.sheets.Candidates
+  s.rows[0] = s.rows[0].slice(0, -1); s.cols = s.rows[0].length
+  b.post(good({ locationCheck: 'Matched' })); b.post(good({ locationCheck: '=HACK()' }))
+  const i = s.rows[0].indexOf('Location Check')
+  assert.equal(i, b.ctx.lists.CANDIDATE_HEADERS.length - 1)
+  assert.deepEqual(s.rows.slice(1).map((r) => r[i]), ['Matched', 'Not checked'])
 })

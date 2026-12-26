@@ -7,19 +7,19 @@ export function loadBackend() {
   const failOn = { sheet: null }
   const makeSheet = (name) => {
     const s = {
-      name, rows: [], max: 3,
+      name, rows: [], max: 3, cols: 26,
       setName(n) { delete sheets[s.name]; s.name = n; sheets[n] = s; return s },
       setFrozenRows() {}, getLastRow: () => s.rows.length, getMaxRows: () => s.max,
-      insertRowsAfter(_, n) { s.max += n }, deleteRows(a, n) { s.rows.splice(a - 1, n) },
+      getMaxColumns: () => s.cols, insertColumnsAfter(_, n) { s.cols += n }, insertRowsAfter(_, n) { s.max += n }, deleteRows(a, n) { s.rows.splice(a - 1, n) },
       getRange(r, c, h, w) {
-        if (r + h - 1 > s.max) throw new Error('Range is outside the sheet')
+        if (r + h - 1 > s.max || c + w - 1 > s.cols) throw new Error('Range is outside the sheet')
         const range = {
           setNumberFormat: () => range, setBackground: () => range, createFilter() {}, setFontWeight: () => range,
           getValues: () => s.rows.slice(r - 1, r - 1 + h).map((x) => x.slice(c - 1, c - 1 + w)),
           setValues(v) {
             if (failOn.sheet === s.name) throw new Error('Simulated sheet failure')
             if (v.length !== h || v.some((x) => x.length !== w)) throw new Error('Size mismatch')
-            v.forEach((x, i) => { s.rows[r - 1 + i] = x }); return range
+            v.forEach((x, i) => { const row = (s.rows[r - 1 + i] ||= []); x.forEach((y, j) => { row[c - 1 + j] = y }) }); return range
           },
         }
         return range
@@ -45,7 +45,7 @@ export function loadBackend() {
       ctx.lookups = (ctx.lookups || 0) + 1
       const c = (long_name, ...types) => ({ long_name, types })
       return { results: lat === 0 ? [] : [
-        { formatted_address: '12, Temple Street, Periyar Nagar, Erode, Tamil Nadu 638001, India', address_components: [c('12', 'premise'), c('Temple Street', 'route'), c('Periyar Nagar', 'sublocality', 'sublocality_level_1'), c('Erode', 'locality'), c('Tamil Nadu', 'administrative_area_level_1')] },
+        { formatted_address: '12, Temple Street, Periyar Nagar, Erode, Tamil Nadu 638001, India', address_components: [c('12', 'premise'), c('Temple Street', 'route'), c('Periyar Nagar', 'sublocality', 'sublocality_level_1'), c('Erode', 'locality'), c('Erode', 'administrative_area_level_3'), c('Erode', 'administrative_area_level_2'), c('Tamil Nadu', 'administrative_area_level_1')] },
         { formatted_address: 'Erode, Tamil Nadu 638001', address_components: [c('638001', 'postal_code')] }] }
     } }; return g } },
     UrlFetchApp: { fetch: (_, o) => ({ getContentText: () => JSON.stringify({ success: o.payload.response === 'good' }) }) },
@@ -56,7 +56,7 @@ export function loadBackend() {
     },
   })
   const src = fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8')
-  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, YES_NO, CANDIDATE_TYPES, JOIN_BY, STATES, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
+  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, YES_NO, CANDIDATE_TYPES, JOIN_BY, STATES, LOCATION_CHECKS, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
   ctx.setup()
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
   const get = () => JSON.parse(ctx.doGet().text)

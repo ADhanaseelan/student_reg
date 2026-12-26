@@ -1,0 +1,67 @@
+// Compares the typed address with the address Google found for the GPS position.
+// Different spellings of the same place count as the same: Trichy and Tiruchirappalli, Erode and Erodu, Periyarnagar and Periyar Nagar.
+const OTHER_NAMES = [
+  ['tiruchirappalli', 'trichy', 'tiruchi', 'trichinopoly'], ['coimbatore', 'kovai'], ['chennai', 'madras'], ['thanjavur', 'tanjore'], ['thoothukudi', 'tuticorin'],
+  ['udhagamandalam', 'ooty', 'ootacamund', 'udagai'], ['tirunelveli', 'nellai'], ['kanyakumari', 'cape comorin'], ['kanchipuram', 'conjeevaram'], ['tiruppur', 'tirupur'],
+  ['puducherry', 'pondicherry', 'pondy'], ['bengaluru', 'bangalore'], ['mysuru', 'mysore'], ['mangaluru', 'mangalore'], ['kochi', 'cochin', 'ernakulam'], ['kozhikode', 'calicut'],
+  ['thiruvananthapuram', 'trivandrum'], ['thrissur', 'trichur'], ['palakkad', 'palghat'], ['kollam', 'quilon'], ['alappuzha', 'alleppey'], ['mumbai', 'bombay'], ['kolkata', 'calcutta'],
+  ['visakhapatnam', 'vizag'], ['vijayawada', 'bezawada'], ['gurugram', 'gurgaon'], ['delhi', 'new delhi'], ['vadodara', 'baroda'], ['prayagraj', 'allahabad'],
+]
+const EXTRA = /\b(town|city|dist|district|dt|taluk|taluka|tk|post|po|village|urban|rural|corporation|municipality)\b/g
+
+const plain = (v) => String(v || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const words = (v) => (plain(v).replace(EXTRA, ' ').trim() || plain(v)).split(/\s+/).filter(Boolean)
+// Letters that are often swapped when Indian names are written in English
+const sound = (v) => v.replace(/zh/g, 'l').replace(/([bcdgkpst])h/g, '$1').replace(/ee|ea/g, 'i').replace(/oo|ou/g, 'u').replace(/w/g, 'v').replace(/ck|q/g, 'k').replace(/(.)\1+/g, '$1')
+
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+function alike(a, b) {
+  const x = sound(a), y = sound(b)
+  const size = Math.min(x.length, y.length)
+  // A different first letter is nearly always a different place, such as Salem and Palem.
+  return x === y || (x[0] === y[0] && distance(x, y) <= (size < 5 ? 0 : size < 8 ? 1 : 2))
+}
+const known = (joined) => OTHER_NAMES.findIndex((g) => g.some((n) => n.replace(/ /g, '') === joined))
+
+export function samePlace(a, b) {
+  const x = words(a), y = words(b)
+  if (!x.length || !y.length) return false
+  const p = x.join(''), q = y.join('')
+  const group = known(p)
+  if (group >= 0 && known(q) >= 0) return group === known(q)
+  if (alike(p, q)) return true
+  const [few, many] = x.length <= y.length ? [x, y] : [y, x]
+  // "Periyar Nagar" is inside "Periyar Nagar East", but "Nagar" alone says nothing.
+  return few.join('').length >= 5 && few.join('') !== 'nagar' && few.every((w) => many.some((m) => alike(w, m)))
+}
+
+// status: same, different, look (the area differs: worth a look, but local names vary), empty (not typed yet) or unknown (nothing to compare with)
+export function compareAddress(form, place) {
+  const { address, accuracy } = place
+  const names = [...new Set([address.currentCity, address.town, address.area, ...(place.names || [])].filter(Boolean))]
+  const name = (key, label, found, options, soft) => ({
+    key, label, typed: form[key], found, soft,
+    status: !form[key].trim() ? 'empty' : !options.length ? 'unknown' : options.some((n) => samePlace(form[key], n)) ? 'same' : soft ? 'look' : 'different',
+  })
+  const pin = form.pin.trim()
+  // When the position is rough, a neighbouring PIN code (same first three digits) is not a mistake.
+  const pinSame = pin === address.pin || (accuracy > 500 && /^\d{6}$/.test(pin) && pin.slice(0, 3) === address.pin.slice(0, 3))
+  const rows = [
+    name('currentCity', 'City', address.currentCity || address.town, names),
+    name('area', 'Area', address.area, address.area ? [...names, address.street, place.text].filter(Boolean) : [], true),
+    name('town', 'Town', address.town || address.currentCity, names),
+    { key: 'state', label: 'State', typed: form.state, found: address.state, status: !address.state ? 'unknown' : form.state === address.state ? 'same' : 'different' },
+    { key: 'pin', label: 'PIN code', typed: form.pin, found: address.pin, status: !pin ? 'empty' : !address.pin ? 'unknown' : pinSame ? 'same' : 'different' },
+  ]
+  const has = (s) => rows.some((r) => r.status === s)
+  const sure = rows.some((r) => r.status === 'same' && r.key !== 'state')
+  return { rows, result: has('different') ? 'different' : has('empty') ? 'incomplete' : sure ? 'same' : 'unknown' }
+}

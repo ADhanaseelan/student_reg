@@ -20,6 +20,7 @@ const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 const QUALIFICATIONS = ['10th / SSLC', '12th / HSC', 'ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other'];
 const NEEDS_DEGREE = ['ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate'];
 const YES_NO = ['Yes', 'No'];
+const LOCATION_CHECKS = ['Matched', 'Different', 'Not available', 'Not checked'];
 const CANDIDATE_TYPES = ['Fresher', 'Experienced'];
 const JOIN_BY = ['Immediately', 'Within 15 days', 'Within 1 month', 'Within 3 months', 'After I graduate'];
 const STATES = ['Tamil Nadu', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
@@ -36,6 +37,7 @@ const CANDIDATE_HEADERS = [
   'First Name', 'Last Name', "Father's Name", 'Date of Birth', 'Gender', 'Current City', 'Street', 'Area / Locality', 'Town', 'State', 'PIN Code',
   'Willing to Relocate', 'Can Work On Site', 'Can Join', 'Highest Qualification', 'Degree', 'Specialization', 'Current Student', 'Graduation Year',
   'Fresher / Experienced', 'Experience (Years)', 'Introduction', 'Skills', 'Statement of Purpose', 'Resume File ID', 'Resume Link', 'Registration Date', 'Consent Given',
+  'Location Check',
 ];
 const EXPERIENCE_HEADERS = ['Candidate ID', 'Company', 'Job Title', 'From Year', 'To Year', 'Work Done'];
 const JOB_HEADERS = [
@@ -59,6 +61,7 @@ function setup() {
   const experience = ss.insertSheet('Experience');
   const jobs = ss.insertSheet('Jobs');
   [[candidates, CANDIDATE_HEADERS], [education, EDUCATION_HEADERS], [experience, EXPERIENCE_HEADERS], [jobs, JOB_HEADERS]].forEach(function (pair) {
+    fitColumns_(pair[0], pair[1].length); // a new sheet has only 26 columns
     pair[0].getRange(1, 1, 1, pair[1].length).setValues([pair[1]]).setFontWeight('bold').setBackground('#fdb913');
     pair[0].setFrozenRows(1);
     pair[0].getRange(1, 1, pair[0].getMaxRows(), pair[1].length).createFilter();
@@ -107,7 +110,7 @@ function locate_(body) {
   const lng = Number(body.lng);
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, code: 'BAD_REQUEST' };
   const cache = CacheService.getScriptCache();
-  const key = 'loc_' + lat.toFixed(4) + '_' + lng.toFixed(4);
+  const key = 'loc2_' + lat.toFixed(4) + '_' + lng.toFixed(4);
   const earlier = cache.get(key);
   if (earlier) return JSON.parse(earlier);
 
@@ -141,8 +144,17 @@ function locate_(body) {
   }).filter(String).join(', ');
   const state = part(['administrative_area_level_1']);
   const pin = part(['postal_code']).replace(/\s/g, '');
+  // Every name for this place (village, town, taluk, district), used to compare with the typed address.
+  const names = [];
+  results.forEach(function (r) {
+    (r.address_components || []).forEach(function (c) {
+      const isPlace = c.types.some(function (t) { return /^(locality|sublocality|sublocality_level_[1-3]|neighborhood|postal_town|administrative_area_level_[2-5])$/.test(t); });
+      if (isPlace && names.indexOf(c.long_name) < 0 && names.length < 25) names.push(c.long_name);
+    });
+  });
   const out = {
     ok: true,
+    names: names,
     text: results[0].formatted_address || '',
     address: {
       currentCity: part(['administrative_area_level_3', 'locality', 'administrative_area_level_2']),
@@ -253,6 +265,7 @@ function save_(candidateId, d, file) {
   const now = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
   const match = findDuplicate_(candidates, d);
   if (match.mobile || match.email) return false;
+  addNewColumn_(candidates);
 
   const eduStart = write_(education, d.education.map(function (r) {
     return [candidateId, r.institution, r.qualification, r.specialization, r.fromYear, r.toYear, r.score + (r.scoreType === 'CGPA' ? ' CGPA' : '%')];
@@ -269,6 +282,7 @@ function save_(candidateId, d, file) {
       d.firstName, d.lastName, d.fatherName, d.dob, d.gender, d.currentCity, d.street, d.area, d.town, d.state, d.pin,
       d.relocate, d.siteWork, d.joinBy, d.highestQualification, d.education[0].qualification, d.education[0].specialization, d.isStudent, d.gradYear,
       d.candidateType, d.experienceYears, d.introduction, d.skills, d.purpose, file.getId(), file.getUrl(), now, 'Yes, ' + now,
+      d.locationCheck,
     ]]);
     SpreadsheetApp.flush();
   } catch (err) {
@@ -277,6 +291,18 @@ function save_(candidateId, d, file) {
     throw err;
   }
   return true;
+}
+
+function fitColumns_(sheet, count) {
+  const missing = count - sheet.getMaxColumns();
+  if (missing > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missing);
+}
+
+/** Sheets made before "Location Check" was added get its heading with the next application. */
+function addNewColumn_(sheet) {
+  fitColumns_(sheet, CANDIDATE_HEADERS.length);
+  const cell = sheet.getRange(1, CANDIDATE_HEADERS.length, 1, 1);
+  if (!cell.getValues()[0][0]) cell.setValues([['Location Check']]).setFontWeight('bold').setBackground('#fdb913');
 }
 
 function write_(sheet, rows) {
@@ -355,6 +381,8 @@ function validate_(b) {
   d.state = oneOf('state', STATES);
   d.pin = text('pin', 6, true);
   if (!errors.pin && !/^[1-9]\d{5}$/.test(d.pin)) errors.pin = 'Enter a 6-digit PIN code.';
+  // Reported by the browser: a help for HR, not proof of where the person was.
+  d.locationCheck = LOCATION_CHECKS.indexOf(b.locationCheck) >= 0 ? b.locationCheck : 'Not checked';
   d.relocate = oneOf('relocate', YES_NO);
 
   d.introduction = text('introduction', 1000, true);

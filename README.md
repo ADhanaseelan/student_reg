@@ -63,6 +63,10 @@ Large screens show the whole site bigger, up to 140% on screens 1820 pixels or w
 
 ## Get location
 
+The button finds where the candidate is and compares it with the typed address (`src/lib/matchPlace.js`). City, town, state and PIN code must be the same. Small spelling differences and old names (Trichy, Tiruchirappalli) are accepted. The area is compared as a help only, and the street is not compared. If they differ, the candidate must correct the address or tick "I am not there right now".
+
+The result is saved in the **Location Check** column: `Matched`, `Different` (they said they are away), `Not available` (tried, not found) or `Not checked`. It comes from the candidate's browser, so treat it as a help and not as proof.
+
 The button reads the phone's GPS position once. `Code.gs` turns it into an address with Google's Maps service, with no API key. The position is not written to the spreadsheet. It works on https and on localhost only, and needs the candidate's permission. Google allows about 1,000 lookups a day on a free account, so `MAX_LOOKUPS_PER_DAY` stops at 900.
 
 ## Job openings
