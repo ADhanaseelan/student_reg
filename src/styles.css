@@ -116,12 +116,21 @@ h3:focus { outline: 0; }
 .swipe { display: none; }
 
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
-.steps li { position: relative; overflow: hidden; background: linear-gradient(140deg, #143d5c, #0c2940); border: 1px solid var(--line); border-radius: 16px; padding: 30px 24px; }
-.steps li::before, .why article::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--orange), var(--yellow) 60%, #3b8dc4); }
-.steps i { position: absolute; top: 26px; right: 22px; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid #4a6b85; border-radius: 11px; background: #1d3b52; color: #ff9d4a; }
+/* The list item keeps the mouse area still while the card inside it lifts. */
+.step-card { position: relative; isolation: isolate; overflow: hidden; height: 100%; background: linear-gradient(140deg, #143d5c, #0c2940); border: 1px solid var(--line); border-radius: 16px; padding: 30px 24px; box-shadow: 0 10px 24px rgb(3 12 20 / .25); transition: transform .5s var(--out), border-color .3s, box-shadow .5s; --out: cubic-bezier(.16, .8, .3, 1); }
+.step-card::before, .why article::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--orange), var(--yellow) 60%, #3b8dc4); }
+.step-card::after { content: ''; position: absolute; z-index: -2; inset: 0; background: linear-gradient(132deg, transparent 88.8%, rgb(255 160 70 / .55) 89%, transparent 89.300%), linear-gradient(160deg, #23648f, #17456b); transform: translateY(101%); transition: transform .55s var(--out); }
+.steps i { position: absolute; top: 26px; right: 22px; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid #4a6b85; border-radius: 11px; background: #1d3b52; color: #ff9d4a; transition: transform .5s var(--out), color .35s, border-color .35s, background .35s; }
 .step { display: block; font-weight: 600; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--mist); }
-.num { display: block; font-size: 56px; font-weight: 600; color: transparent; -webkit-text-stroke: 1.5px #63b3e0; margin-bottom: 66px; }
-.steps p { color: var(--mist); margin-top: 9px; font-size: 16px; }
+.num { position: relative; display: block; font-size: 56px; font-weight: 600; color: transparent; -webkit-text-stroke: 1.5px #63b3e0; margin-bottom: 66px; transition: -webkit-text-stroke-color .4s; }
+.num::after { content: ''; position: absolute; z-index: -1; left: 52px; right: -8px; top: 50%; height: 20px; margin-top: -8px; background: radial-gradient(ellipse 50% 50%, rgb(255 122 40 / .85), transparent); filter: blur(5px); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: transform .6s var(--out), opacity .4s; }
+.steps p { color: var(--mist); margin-top: 9px; font-size: 16px; transition: color .35s; }
+.steps li:is(.lit, :hover) .step-card { transform: translateY(-9px) scale(1.012); border-color: #d98a3f; box-shadow: 0 22px 40px rgb(3 12 20 / .5); }
+.steps li:is(.lit, :hover) .step-card::after { transform: none; }
+.steps li:is(.lit, :hover) i { transform: rotate(-6deg) scale(1.08); color: #fff; border-color: var(--orange); background: #46403f; }
+.steps li:is(.lit, :hover) .num { -webkit-text-stroke-color: var(--yellow); }
+.steps li:is(.lit, :hover) .num::after { transform: none; opacity: 1; }
+.steps li:is(.lit, :hover) p { color: #e6eef4; }
 
 .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .why article { position: relative; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 34px rgb(98 60 20 / .11); }
@@ -327,4 +336,4 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
   body:has(.job-head) footer { padding-bottom: 90px; }
   .foot { grid-template-columns: minmax(0, 1fr); padding-block: 44px 30px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ring { animation: none; } .steps * , .step-card::after, .num::after { transition: none !important; } .steps li:hover .step-card, .steps li:hover i { transform: none; } }

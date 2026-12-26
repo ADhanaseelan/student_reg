@@ -1,10 +1,10 @@
 import { JobCard, JobsStatus } from './Jobs.jsx'
+import Steps from './components/Steps.jsx'
 import RegisterForm from './RegisterForm.jsx'
 import { CivilMan, CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
-import { DrawingScene, GrowScene, Icon, PlantScene } from './art/Scenes.jsx'
+import { DrawingScene, GrowScene, PlantScene } from './art/Scenes.jsx'
 import { FIGURES, PLACES, BENEFITS, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
 
-const ICONS = ['form', 'search', 'talk', 'offer']
 const SCENES = [PlantScene, DrawingScene, GrowScene]
 const WHO = [
   [CivilWoman, 'Core engineering', 'Freshers and experienced candidates.'],
@@ -61,7 +61,7 @@ export default function Home({ data, choice }) {
         <div className="wrap">
           <Label>Your path forward</Label>
           <div className="head"><h2>How the programme works</h2><p>Four simple steps take you from your application to your first day on campus.</p></div>
-          <ol className="steps">{HIRING.map(([t, d], i) => <li key={t}><i><Icon name={ICONS[i]} /></i><span className="step">Step</span><span className="num">0{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <Steps steps={HIRING} />
         </div>
       </section>
 
