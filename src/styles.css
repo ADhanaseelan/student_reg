@@ -49,6 +49,8 @@ h3:focus { outline: 0; }
 .logo { display: flex; align-items: center; gap: 13px; margin-right: auto; text-decoration: none; }
 .logo svg { width: 46px; height: 46px; }
 .logo strong { display: block; font: 700 27px/1 Outfit, sans-serif; }
+.logo .name { border-bottom: 2px solid var(--orange); padding-bottom: 2px; }
+.logo sup { font: 600 12px/1 Inter, sans-serif; margin-left: 3px; vertical-align: top; }
 .logo small { display: block; font-size: 12.500px; letter-spacing: .12em; text-transform: uppercase; color: var(--mist); margin-top: 5px; white-space: nowrap; }
 .site-head nav { display: flex; gap: 30px; }
 .site-head nav a { text-decoration: none; font-weight: 600; font-size: 16px; padding-block: 12px; }
@@ -100,20 +102,14 @@ h3:focus { outline: 0; }
 .chip::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); margin-right: 10px; }
 .one { top: 0; left: 0; } .two { top: 14px; right: 0; background: var(--navy); color: #fff; } .three { bottom: 0; left: 6%; }
 
-.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 30px 34px; background: var(--navy); color: #fff; border-radius: 14px; }
-.figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.figures dd { font-size: clamp(27px, 2.900vw, 40px); color: var(--yellow); }
-.figures dt { margin-top: 6px; color: var(--mist); font-size: 16px; }
-.places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
-.places img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
-.places figcaption { margin-top: 9px; font-weight: 600; font-size: 15px; line-height: 1.35; }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 40px; margin-top: 34px; }
+.figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 2px solid var(--navy); padding: 20px 0 6px; }
+.figures dd { font-size: clamp(27px, 2.600vw, 36px); font-weight: 600; color: var(--navy); }
+.figures dt { margin-top: 6px; color: var(--soft); font-size: 16px; }
 .compact { padding-block: clamp(44px, 4.600vw, 62px); }
 .compact h2 { font-size: clamp(34px, 3.600vw, 48px); }
 .compact .head { margin-bottom: 24px; }
 .compact .label { margin-bottom: 10px; }
-.compact .figures { padding: 20px 28px; }
-.compact .figures dd { font-size: clamp(24px, 2.400vw, 31px); }
-.swipe { display: none; }
 
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
 /* The list item keeps the mouse area still while the card inside it lifts. */
@@ -291,7 +287,6 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
   .about, .who, .head, .job-body { grid-template-columns: minmax(0, 1fr); }
   .head { margin-bottom: 32px; }
   .figures, .steps { grid-template-columns: 1fr 1fr; }
-  .places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .why, .jd { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
   .why article:nth-child(2) { margin-top: 0; }
   .job-body { gap: 34px; }
@@ -316,15 +311,13 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
   .quote p { font-size: 19px; }
   .quote small { font-size: 13.500px; } .quote small::before { display: none; }
   .chip { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
-  .figures { padding: 22px 18px; gap: 20px 14px; }
+  .figures { gap: 0 20px; }
+  .figures div { padding: 18px 0; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .num { margin-bottom: 20px; }
   .why div { padding: 14px 22px 28px; }
   .who li { padding: 12px 16px; gap: 16px; }
   .who svg { width: 84px; }
-  .swipe { display: block; color: var(--soft); margin-top: 16px; }
-  .places { display: flex; gap: 14px; margin: 14px -16px 0; padding: 0 16px 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
-  .places figure { flex: 0 0 44%; scroll-snap-align: start; }
   .glass { padding: 22px 16px; border-radius: 14px; margin-inline: -6px; }
   .grid { gap: 16px 12px; }
   .grid > * { grid-column: 1 / -1; }
