@@ -246,26 +246,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       <p className="hint keys">Press Enter to go to the next empty box.</p>
 
       <section>
-        <h4>1. Upload resume</h4>
-        {saved && !file && <p className="notice">Your earlier answers are still here. Choose your resume again.</p>}
-        <ResumeUpload file={file} error={errors.resume} onFile={(f) => {
-          const bad = checkFile(f)
-          setFile(bad ? null : f)
-          setMessage('')
-          setErrors(({ resume, ...rest }) => (bad ? { ...rest, resume: bad } : rest))
-          if (bad) { readCount.current++; setReading('') } else fillFrom(f)
-        }} />
-        <div role="status">
-          {!file && !reading && <p className="hint">Upload a PDF or DOCX and we will fill in the details we find.</p>}
-          {reading === 'busy' && <p className="notice fill">Reading your resume</p>}
-          {reading === 'ok' && <div className="notice fill"><strong>We filled in these details from your resume:</strong><p>{[...auto].map((n) => FILLED[n]).filter(Boolean).join(', ')}.</p><p>They may not all be right. Check each one below.</p></div>}
-          {reading === 'none' && <p className="notice fill">Your resume is attached, but we could not read its text. It may be a scanned image. Please type your details below.</p>}
-          {reading === 'doc' && <p className="notice fill">Your resume is attached. Details cannot be read from older .doc files, so please type them, or upload a PDF or DOCX instead.</p>}
-        </div>
-      </section>
-
-      <section>
-        <h4>2. Personal details</h4>
+        <h4>1. Personal details</h4>
         <div className="grid">
           <Field label="First name" autoComplete="given-name" maxLength={80} {...p('firstName')} />
           <Field label="Last name or initial" autoComplete="family-name" maxLength={80} {...p('lastName')} />
@@ -278,7 +259,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       </section>
 
       <section>
-        <h4>3. Address</h4>
+        <h4>2. Address</h4>
         <div className="grid">
           <Field label="Current city" autoComplete="address-level2" maxLength={80} {...addressField('currentCity')} />
           <Field label="Street name" autoComplete="address-line1" maxLength={200} {...p('street')} />
@@ -298,7 +279,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       </section>
 
       <section>
-        <h4>4. Professional experience</h4>
+        <h4>3. Professional experience</h4>
         <YesNo label="Are you a fresher or experienced?" options={CANDIDATE_TYPES} {...p('candidateType')} />
         {form.candidateType === 'Experienced' && <>
           <h5>Experience details</h5>
@@ -319,7 +300,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       </section>
 
       <section>
-        <h4>5. Skills and preferences</h4>
+        <h4>4. Skills and preferences</h4>
         <div className="grid">
           <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used. Press Shift + Enter for a new line.`} {...p('introduction')} />
           <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
@@ -331,8 +312,27 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       </section>
 
       <section>
-        <h4>6. Statement of purpose</h4>
+        <h4>5. Statement of purpose</h4>
         <Field label="Statement of purpose" placeholder="Such as: Learn on site and become a planner" maxLength={MAX_PURPOSE} hint={`Why do you want to join us? ${form.purpose.length} of ${MAX_PURPOSE} characters used.`} {...p('purpose')} />
+      </section>
+
+      <section>
+        <h4>6. Upload resume</h4>
+        {saved && !file && <p className="notice">Your earlier answers are still here. Choose your resume again.</p>}
+        <ResumeUpload file={file} error={errors.resume} onFile={(f) => {
+          const bad = checkFile(f)
+          setFile(bad ? null : f)
+          setMessage('')
+          setErrors(({ resume, ...rest }) => (bad ? { ...rest, resume: bad } : rest))
+          if (bad) { readCount.current++; setReading('') } else fillFrom(f)
+        }} />
+        <div role="status">
+          {!file && !reading && <p className="hint">Upload a PDF or DOCX and we will fill in any boxes you left empty.</p>}
+          {reading === 'busy' && <p className="notice fill">Reading your resume</p>}
+          {reading === 'ok' && <div className="notice fill"><strong>We filled in these details from your resume:</strong><p>{[...auto].map((n) => FILLED[n]).filter(Boolean).join(', ')}.</p><p>They may not all be right. Check each one above.</p></div>}
+          {reading === 'none' && <p className="notice fill">Your resume is attached, but we could not read its text. It may be a scanned image. Please type your details above.</p>}
+          {reading === 'doc' && <p className="notice fill">Your resume is attached. Details cannot be read from older .doc files, so please type them, or upload a PDF or DOCX instead.</p>}
+        </div>
       </section>
 
       <section>
