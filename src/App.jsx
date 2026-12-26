@@ -6,6 +6,7 @@ import { useJobs } from './lib/jobs.js'
 import { CONTACT } from './content.js'
 
 const LINKS = [['about', 'About'], ['deliver', 'What we deliver'], ['process', 'How it works'], ['why', 'Why join'], ['job', 'Job description']]
+const TOP = LINKS.filter(([id]) => ['about', 'process', 'why'].includes(id)) // the bar at the top; the footer shows all
 const read = () => window.location.hash.slice(1)
 
 export default function App() {
@@ -33,7 +34,7 @@ export default function App() {
       <header className="site-head" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
         <div className="wrap">
           <a href="#home" className="logo" aria-label="Kannan Infra Projects, home"><Mark /><span><strong>Kannan</strong><small>Infra Projects</small></span></a>
-          <nav id="menu" className={menu ? 'open' : ''} aria-label="Main">{LINKS.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>{t}</a>)}</nav>
+          <nav id="menu" className={menu ? 'open' : ''} aria-label="Main">{TOP.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>{t}</a>)}</nav>
           <a className="button" href="#register">Apply now</a>
           <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}><span /></button>
         </div>
