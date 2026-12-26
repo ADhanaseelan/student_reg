@@ -349,8 +349,7 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ring { animation: none; } .steps * , .step-card::after, .num::after { transition: none !important; } .steps li:hover .step-card, .steps li:hover i { transform: none; } }
 .pick { max-width: 460px; margin-top: 14px; }
-.pin-ok { margin-top: 14px; }
-.pin-ok:first-child { margin-top: 0; }
+.text-link.small { font-size: 14.500px; padding: 8px 1px 3px; }
 /* Tablets */
 @media (min-width: 681px) and (max-width: 980px) {
   .why, .jd { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; gap: 18px; }

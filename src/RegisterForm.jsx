@@ -28,6 +28,7 @@ const FILLED = {
 }
 // Shown only after "fresher or experienced" is answered
 const LATER = ['experienceYears', 'experience', 'highestQualification', 'isStudent', 'gradYear', 'education']
+const NOT_LISTED = 'Not listed, I will type it'
 const YEARS = Array.from({ length: 7 }, (_, i) => String(new Date().getFullYear() + i))
 
 // Kept for this browser tab only, so a refresh does not lose the form and a shared computer does not keep it.
@@ -55,6 +56,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [place, setPlace] = useState(null) // address found by Get location, kept in memory only
   const [helping, setHelping] = useState(false) // fill the address from the PIN code, because there is no exact address
   const byHelp = useRef({}) // what the PIN code filled in, so that a new PIN code can replace it
+  const [typeArea, setTypeArea] = useState(false) // the area is not in the list, so it is typed
   const [pinData, setPinData] = useState(null) // India Post names for the typed PIN code
   const readCount = useRef(0)
   const submissionId = useRef(newId())
@@ -98,6 +100,9 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setForm((old) => ({ ...old, ...use }))
     setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !use[k])))
   }, [helping, entry])
+  // Once the PIN code is known, the area is chosen from its post offices. An area that was typed first is kept.
+  const places = entry ? [...new Set(entry.slice(3))] : []
+  const listed = places.length > 0 && !typeArea && (!form.area || places.includes(form.area))
   const showErrors = (found, text) => {
     setErrors(found)
     setMessage(text)
@@ -161,6 +166,11 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     set('pin', value)
   }
   function chooseArea(value) {
+    if (value === NOT_LISTED) {
+      setTypeArea(true)
+      set('area', '')
+      return setTimeout(() => document.getElementById('area')?.focus(), 60)
+    }
     set('area', value)
     byHelp.current = { ...byHelp.current, area: value }
     if (!form.town.trim()) set('town', value)
@@ -189,6 +199,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setForm(blank())
     setPlace(null)
     setHelping(false)
+    setTypeArea(false)
     setFile(null)
     setAuto(new Set())
     setReading('')
@@ -259,13 +270,17 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
         <div className="grid">
           <Field label="Current city" autoComplete="address-level2" maxLength={80} {...addressField('currentCity')} />
           <Field label="Street name" autoComplete="address-line1" maxLength={200} {...p('street')} />
-          <Field label="Area or locality" maxLength={80} {...p('area')} />
+          {listed
+            ? <Field label="Area or locality" options={[...places, NOT_LISTED]} {...p('area')} onChange={chooseArea} />
+            : <Field label="Area or locality" maxLength={80} {...p('area')} onChange={(v) => { setTypeArea(true); set('area', v) }}>
+                {places.length > 0 && <button type="button" className="text-link small" onClick={() => { setTypeArea(false); set('area', '') }}>Choose from the list</button>}
+              </Field>}
           <Field label="Town" maxLength={80} {...addressField('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
-          <GetLocation place={place} check={check} pin={pin} pinPlaces={helping && entry ? [...new Set(entry.slice(3))] : null} pinOk={byPin?.ok && check?.result !== 'different'} helping={helping}
-            area={form.area} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
-            onReplace={() => putAddress(place.address)} onPin={choosePin} onArea={chooseArea} onAway={(v) => set('locationAway', v)} />
+          <GetLocation place={place} check={check} pin={pin} askPin={helping && !place && !/^\d{6}$/.test(pin)}
+            away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
+            onReplace={() => putAddress(place.address)} onPin={choosePin} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
         </div>
       </section>

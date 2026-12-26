@@ -1,4 +1,4 @@
-export default function Field({ id, label, error, hint, optional, half, options, area, value, onChange, wide, auto, ...rest }) {
+export default function Field({ id, label, error, hint, optional, half, options, area, value, onChange, wide, auto, children, ...rest }) {
   const props = {
     id, name: id, value,
     onChange: (e) => onChange(e.target.value),
@@ -17,6 +17,7 @@ export default function Field({ id, label, error, hint, optional, half, options,
           {options.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : area ? <textarea rows={4} {...props} /> : <input type="text" {...props} />}
+      {children}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       {auto && !error && <p className="from-resume">From your resume. Please check.</p>}
       {error && <p className="error" id={`${id}-error`}>{error}</p>}

@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { findAddress } from '../lib/api.js'
 import { nearbyPins } from '../lib/pins.js'
-import { locate, NOT_ACCURATE } from '../lib/locate.js'
+import { locate } from '../lib/locate.js'
 
 const MARK = { same: 'Same', different: 'Different', empty: 'Not filled', look: 'Check this', unknown: 'Not checked' }
-const WHY = {
-  insecure: 'Location works only on the secure (https) website.',
-  denied: 'Location is blocked for this site in your browser settings.',
-  failed: 'This device could not find its position.',
-}
-
 /*
  * Works in three ways, so the button is useful on every device:
  * 1. GPS or Wi-Fi position + Google: the full address.
@@ -17,17 +11,14 @@ const WHY = {
  * 3. No usable position, as on most desktop computers: the address comes from the PIN code.
  * place and check live in the form, so the result follows every edit.
  */
-export default function GetLocation({ place, check, pin, pinPlaces, pinOk, helping, area, away, error, onFound, onNoPosition, onReplace, onPin, onArea, onAway }) {
+export default function GetLocation({ place, check, pin, askPin, away, error, onFound, onNoPosition, onReplace, onPin, onAway }) {
   const [busy, setBusy] = useState('')
-  const [why, setWhy] = useState('')
 
   async function find() {
-    setWhy('')
     setBusy('Finding your location')
     const pos = await locate()
     if (pos.error) {
       setBusy('')
-      setWhy(pos.error === NOT_ACCURATE ? `This device has no exact GPS position. It could only guess to within ${Math.round(pos.accuracy / 1000)} km.` : WHY[pos.error])
       return onNoPosition()
     }
     setBusy('Checking your address')
@@ -37,22 +28,13 @@ export default function GetLocation({ place, check, pin, pinPlaces, pinOk, helpi
     else {
       const near = await nearbyPins(pos.lat, pos.lng)
       if (near) onFound({ ...at, near })
-      else { setWhy('We found your position but could not look up its address.'); onNoPosition() }
+      else onNoPosition()
     }
     setBusy('')
   }
 
   const result = check?.result
   const distance = place && (place.accuracy > 1000 ? `${(place.accuracy / 1000).toFixed(1)} km` : `${place.accuracy} m`)
-  const areaPicker = pinPlaces && (
-    <div className="box pick">
-      <label htmlFor="pick-area">Choose your area in {pin}</label>
-      <select id="pick-area" data-skip value={pinPlaces.includes(area) ? area : ''} onChange={(e) => e.target.value && onArea(e.target.value)}>
-        <option value="">Select</option>
-        {pinPlaces.map((n) => <option key={n}>{n}</option>)}
-      </select>
-    </div>
-  )
   return (
     <>
       <div className="locate">
@@ -62,16 +44,8 @@ export default function GetLocation({ place, check, pin, pinPlaces, pinOk, helpi
         </button>
         <p className="hint">Fills in your address and checks it. Works on phones and computers.</p>
       </div>
-      <div className="wide" role="status" hidden={!busy && !helping && !place && !pinOk}>
-        {busy && <p className="notice">{busy}</p>}
-        {!busy && helping && !place && (
-          <div className="notice">
-            {why && <p>{why}</p>}
-            {pinPlaces ? <p><strong>We used your PIN code {pin} instead.</strong> Check your city and town, choose your area, and type your street.</p>
-              : <p><strong>Type your 6-digit PIN code above.</strong> We will fill in your state, city and town from it.</p>}
-            {areaPicker}
-          </div>
-        )}
+      <div className="wide" role="status" hidden={!askPin && !place}>
+        {askPin && <p className="notice">Type your 6-digit PIN code above and we will fill in your state, city and town.</p>}
         {!busy && place && check && (
           <div className={`match ${result}`}>
             <strong>{{ same: 'Your address matches your location', different: 'Your address does not match your location', incomplete: place.near ? 'We found your location' : 'Fill in the empty boxes to finish the check', unknown: 'We could not compare this address' }[result]}</strong>
@@ -84,7 +58,6 @@ export default function GetLocation({ place, check, pin, pinPlaces, pinOk, helpi
                   {place.near.map((n) => <option key={n.pin} value={n.pin}>{n.pin}, {n.name}</option>)}
                 </select>
               </div>
-              {result === 'same' && areaPicker}
             </> : <>
               <p>Location found: {place.text}</p>
               <table>
@@ -101,7 +74,6 @@ export default function GetLocation({ place, check, pin, pinPlaces, pinOk, helpi
             </>}
           </div>
         )}
-        {pinOk && <div className="match same pin-ok"><strong>Your address matches PIN code {pin}</strong><p className="hint">PIN code data: India Post, data.gov.in</p></div>}
       </div>
     </>
   )
