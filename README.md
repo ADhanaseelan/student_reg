@@ -1,6 +1,6 @@
 # student_reg: KIPI careers and candidate registration
 
-Company careers site for Kannan Infra Projects (KIPIPL), with a six-step registration form on its own page (`/#register`).
+Company careers site for Kannan Infra Projects (KIPIPL), with current openings, a page for each job, and a seven-step application form (`/#register`).
 
 React + Vite website, Google Apps Script backend, Google Sheets database, private Google Drive resume storage.
 
@@ -50,11 +50,27 @@ Set both or neither. With only the secret set, every registration is refused.
 - Open the resume link in a private browser window. It must ask for sign-in.
 - Delete the test rows and files.
 
+## Job openings
+
+HR manages openings in the **Jobs** tab of the spreadsheet. No code change is needed.
+
+- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds one Draft row as an example.
+- `Job ID` uses letters, numbers and hyphens, and must be different for each job.
+- `Department` should match one of the site's department names.
+- Put each responsibility and qualification on its own line inside the cell (Alt+Enter, or Option+Enter on a Mac).
+- A job disappears by itself after its `Last Date` (YYYY-MM-DD).
+
+With no open jobs, the site invites candidates to register their profile.
+
+The jobs in `src/sampleJobs.js` appear only in the design preview, never on the live site.
+
+If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` script property and run `setup` again, because the columns have changed.
+
 ## Company text and photos
 
 All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
 
-**HR must confirm before launch:** the duties and skills under `JOBS` are drafts, and `BENEFITS` is based on KIPI's job posts on Indeed.
+**HR must confirm before launch:** the duties and skills under `JOBS` are drafts, and `BENEFITS` is based on KIPI's job posts on Indeed, and the `HIRING` steps are a draft.
 
 ## Registration rules
 

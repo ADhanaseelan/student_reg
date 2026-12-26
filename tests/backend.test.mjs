@@ -8,16 +8,16 @@ const PDF = b64('25504446')
 let n = 0
 const person = () => { n++; return { mobile: `98765${String(10000 + n)}`, email: `test${n}@example.com` } }
 const good = (over = {}) => ({
-  submissionId: crypto.randomUUID(), firstName: 'Test', fatherName: 'Parent', dob: '2000-02-29', gender: 'Female', ...person(), relocate: 'Yes',
-  address: '12 Test Street, Erode 638001', highestQualification: "Bachelor's degree", degree: 'B.E.', specialization: 'Civil', department: 'Civil Engineering',
-  introduction: 'I am a civil engineer who likes site work.', skills: 'AutoCAD', hasExperience: false, consent: true, website: '',
-  education: [{ institution: 'A', qualification: 'B.E.', specialization: '', fromYear: '2017', toYear: '2021', score: '8.2', scoreType: 'CGPA' }, { institution: 'B', qualification: 'HSC', specialization: '', fromYear: '2015', toYear: '2017', score: '91', scoreType: 'Percentage' }],
+  submissionId: crypto.randomUUID(), firstName: 'Test', lastName: 'K', fatherName: 'Parent', dob: '2000-02-29', gender: 'Female', ...person(), relocate: 'Yes',
+  address1: '12 Test Street', address2: '', city: 'Erode', state: 'Tamil Nadu', pin: '638001', highestQualification: "Bachelor's degree", isStudent: 'No', gradYear: '', jobId: '', siteWork: 'Yes', joinBy: 'Immediately', department: 'Civil Engineering',
+  introduction: 'I am a civil engineer who likes site work.', skills: 'AutoCAD', hasExperience: 'No', consent: true, website: '',
+  education: [{ institution: 'A', qualification: 'B.E.', specialization: 'Civil', fromYear: '2017', toYear: '2021', score: '8.2', scoreType: 'CGPA' }, { institution: 'B', qualification: 'HSC', specialization: '', fromYear: '2015', toYear: '2017', score: '91', scoreType: 'Percentage' }],
   resume: { name: 'cv.pdf', data: PDF }, ...over,
 })
 
 test('browser and backend lists and limits match', () => {
   const { lists } = loadBackend().ctx
-  for (const k of ['GENDERS', 'RELOCATE', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
+  for (const k of ['GENDERS', 'YES_NO', 'JOIN_BY', 'STATES', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
   for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES']) assert.equal(lists.CONFIG[k], front[k])
 })
 
@@ -75,10 +75,16 @@ test('refuses bad input', () => {
   field({ mobile: '12345' }, 'mobile')
   field({ mobile: '9999999999' }, 'mobile')
   field({ firstName: 'R2D2' }, 'firstName')
-  field({ address: 'Erode' }, 'address')
+  field({ pin: '012345' }, 'pin')
+  field({ state: 'Texas' }, 'state')
+  field({ lastName: '' }, 'lastName')
+  field({ isStudent: 'Yes', gradYear: '2010' }, 'gradYear')
+  field({ siteWork: '' }, 'siteWork')
+  field({ joinBy: 'Someday' }, 'joinBy')
+  field({ education: [{ ...good().education[0], specialization: '' }] }, 'education.0.specialization')
   field({ introduction: 'Hi' }, 'introduction')
   field({ relocate: '' }, 'relocate')
-  field({ hasExperience: true, experienceYears: '30', experienceDetails: 'x' }, 'experienceYears')
+  field({ hasExperience: 'Yes', experienceYears: '30', experienceDetails: 'x' }, 'experienceYears')
   field({ education: [good().education[0], good().education[0]] }, 'education.1.institution')
   field({ education: [{ ...good().education[0], fromYear: '1999' }] }, 'education.0.fromYear')
   field({ email: 'nope' }, 'email')
@@ -121,4 +127,21 @@ test('security check and daily limit', () => {
   assert.ok(b.post(good({ captchaToken: 'good' })).ok)
   b.props.set('DAY_COUNT', '500')
   assert.equal(b.post(good({ captchaToken: 'good' })).code, 'BUSY')
+})
+
+test('only open jobs are listed, and an application records its job', () => {
+  const b = loadBackend()
+  assert.deepEqual(b.get().jobs, []) // the example row is a draft
+  const row = (id, status, last) => [id, status, 'Plant Engineer', 'Mechanical Engineering', 'Chennimalai', 'Full time', 2, '0 to 2 years', new Date('2026-12-20T06:00:00Z'), last, 'Text', 'One\nTwo\n', 'Diploma', '']
+  b.sheets.Jobs.max = 10
+  b.sheets.Jobs.rows.push(row('J002', 'Open', '2099-01-31'), row('J003', 'Open', '2020-01-31'), row('J004', 'Closed', ''))
+  const { jobs } = b.get()
+  assert.deepEqual(jobs.map((j) => j.id), ['J002'])
+  assert.deepEqual(jobs[0].responsibilities, ['One', 'Two'])
+  assert.equal(jobs[0].posted, '2026-12-20')
+  assert.equal(b.post(good({ jobId: 'J003' })).code, 'JOB_CLOSED')
+  assert.ok(b.post(good({ jobId: 'J002', department: '' })).ok)
+  const [head, saved] = b.sheets.Candidates.rows
+  assert.equal(saved[head.indexOf('Job Title')], 'Plant Engineer')
+  assert.equal(saved[head.indexOf('Department')], 'Mechanical Engineering')
 })

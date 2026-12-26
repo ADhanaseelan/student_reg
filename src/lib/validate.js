@@ -1,7 +1,8 @@
-import { GENDERS, RELOCATE, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
+import { GENDERS, YES_NO, STATES, JOIN_BY, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
 
 const NAME = /^(?=.*\p{L})[\p{L}\p{M} .'’-]+$/u
 const REQUIRED = 'This field is required.'
+const CHOOSE = 'Choose an option.'
 
 export const cleanMobile = (v) => v.replace(/[\s-]/g, '').replace(/^(\+91|0)(?=\d{10}$)/, '')
 
@@ -24,33 +25,46 @@ export function checkFile(file) {
 export function validate(f, file) {
   const e = {}
   const need = (...names) => names.forEach((n) => { if (!String(f[n]).trim()) e[n] = REQUIRED })
+  const pick = (name, list) => { if (!list.includes(f[name])) e[name] = CHOOSE }
 
-  need('firstName', 'fatherName', 'dob', 'mobile', 'email', 'address', 'introduction', 'skills')
-  for (const n of ['firstName', 'fatherName']) if (!e[n] && !NAME.test(f[n].trim())) e[n] = 'Use letters only.'
-  if (!e.address && f.address.trim().length < 15) e.address = 'Enter the full address with town and PIN code.'
-  if (!e.introduction && f.introduction.trim().length < 30) e.introduction = 'Write at least 30 characters.'
+  const fileError = checkFile(file)
+  if (fileError) e.resume = fileError
+
+  need('firstName', 'lastName', 'fatherName', 'dob', 'mobile', 'email', 'address1', 'city', 'pin')
+  for (const n of ['firstName', 'lastName', 'fatherName', 'city']) if (!e[n] && !NAME.test(f[n].trim())) e[n] = 'Use letters only.'
   if (!e.dob) {
     const a = age(f.dob)
     if (a === null || a > 100) e.dob = 'Enter a valid date of birth.'
     else if (a < MIN_AGE) e.dob = `You must be at least ${MIN_AGE} years old.`
   }
-  if (!GENDERS.includes(f.gender)) e.gender = 'Choose an option.'
-  if (!e.mobile && (!/^[6-9]\d{9}$/.test(cleanMobile(f.mobile)) || /^(\d)\1{9}$/.test(cleanMobile(f.mobile)))) e.mobile = 'Enter a 10-digit Indian mobile number.'
+  const mobile = cleanMobile(f.mobile)
+  if (!e.mobile && (!/^[6-9]\d{9}$/.test(mobile) || /^(\d)\1{9}$/.test(mobile))) e.mobile = 'Enter a 10-digit Indian mobile number.'
   if (!e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Enter a valid email address.'
+  if (!e.pin && !/^[1-9]\d{5}$/.test(f.pin.trim())) e.pin = 'Enter a 6-digit PIN code.'
+  pick('gender', GENDERS)
+  pick('state', STATES)
+  pick('relocate', YES_NO)
 
-  if (!QUALIFICATIONS.includes(f.highestQualification)) e.highestQualification = 'Choose an option.'
-  if (NEEDS_DEGREE.includes(f.highestQualification)) need('degree', 'specialization')
-  if (!DEPARTMENTS.includes(f.department)) e.department = 'Choose a department.'
-  if (f.department === 'Other Departments') need('otherDepartment')
-
-  if (!RELOCATE.includes(f.relocate)) e.relocate = 'Choose Yes or No.'
-
+  need('introduction', 'skills')
+  if (!e.introduction && f.introduction.trim().length < 30) e.introduction = 'Write at least 30 characters.'
+  pick('hasExperience', YES_NO)
   const birthYear = e.dob ? 0 : +f.dob.slice(0, 4)
+  if (f.hasExperience === 'Yes') {
+    need('experienceYears', 'experienceDetails')
+    if (!e.experienceYears && !(/^\d{1,2}(\.\d)?$/.test(f.experienceYears.trim()) && +f.experienceYears > 0 && +f.experienceYears <= 60)) e.experienceYears = 'Enter years as a number, such as 2 or 2.5.'
+    if (!e.experienceYears && birthYear && +f.experienceYears > age(f.dob) - 14) e.experienceYears = 'This does not match your date of birth.'
+  }
+
+  pick('highestQualification', QUALIFICATIONS)
+  pick('isStudent', YES_NO)
+  if (f.isStudent === 'Yes' && !f.gradYear) e.gradYear = 'Choose a year.'
   const seen = new Set()
   const maxYear = new Date().getFullYear() + 6
   f.education.forEach((r, i) => {
     const k = (n) => `education.${i}.${n}`
-    for (const n of ['institution', 'qualification', 'fromYear', 'toYear', 'score']) if (!r[n].trim()) e[k(n)] = REQUIRED
+    const names = ['institution', 'qualification', 'fromYear', 'toYear', 'score']
+    if (i === 0 && NEEDS_DEGREE.includes(f.highestQualification)) names.push('specialization')
+    for (const n of names) if (!r[n].trim()) e[k(n)] = REQUIRED
     for (const y of ['fromYear', 'toYear']) {
       if (!e[k(y)] && !(/^\d{4}$/.test(r[y]) && +r[y] >= 1950 && +r[y] <= maxYear)) e[k(y)] = 'Enter a valid year.'
     }
@@ -63,13 +77,12 @@ export function validate(f, file) {
     if (!e[k('score')] && !(/^\d{1,3}(\.\d{1,2})?$/.test(r.score.trim()) && +r.score > 0 && +r.score <= max)) e[k('score')] = `Enter a number up to ${max}.`
   })
 
-  if (f.hasExperience) {
-    need('experienceYears', 'experienceDetails')
-    if (!e.experienceYears && !(/^\d{1,2}(\.\d)?$/.test(f.experienceYears.trim()) && +f.experienceYears <= 60)) e.experienceYears = 'Enter years as a number, such as 2 or 2.5.'
-    if (!e.experienceYears && birthYear && +f.experienceYears > age(f.dob) - 14) e.experienceYears = 'This does not match your date of birth.'
+  if (!f.jobId) {
+    pick('department', DEPARTMENTS)
+    if (f.department === 'Other Departments') need('otherDepartment')
   }
-  const fileError = checkFile(file)
-  if (fileError) e.resume = fileError
-  if (!f.consent) e.consent = 'Your consent is needed to register.'
+  pick('siteWork', YES_NO)
+  pick('joinBy', JOIN_BY)
+  if (!f.consent) e.consent = 'Tick the box to continue.'
   return e
 }

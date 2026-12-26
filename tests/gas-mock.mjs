@@ -49,8 +49,9 @@ export function loadBackend() {
     },
   })
   const src = fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8')
-  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, RELOCATE, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
+  vm.runInContext(src + '\n;globalThis.lists = { GENDERS, YES_NO, JOIN_BY, STATES, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, CONFIG, CANDIDATE_HEADERS }', ctx)
   ctx.setup()
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
-  return { ctx, post, props, cache, files, sheets, failOn }
+  const get = () => JSON.parse(ctx.doGet().text)
+  return { ctx, post, get, props, cache, files, sheets, failOn }
 }

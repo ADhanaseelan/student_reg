@@ -1,33 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Field from './components/Field.jsx'
+import Field, { YesNo } from './components/Field.jsx'
 import EducationList, { emptyEducation } from './components/EducationList.jsx'
 import ResumeUpload from './components/ResumeUpload.jsx'
 import Turnstile from './components/Turnstile.jsx'
-import { DEPARTMENTS, DEMO, GENDERS, NEEDS_DEGREE, QUALIFICATIONS, RELOCATE, TURNSTILE_SITE_KEY } from './config.js'
+import { DEPARTMENTS, DEMO, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { registerCandidate } from './lib/api.js'
+import { niceDate } from './lib/jobs.js'
 
 const blank = () => ({
-  firstName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', address: '',
-  highestQualification: '', degree: '', specialization: '', department: '', otherDepartment: '',
-  education: [emptyEducation()], introduction: '', skills: '', hasExperience: false, experienceYears: '', experienceDetails: '',
-  relocate: '', consent: false, website: '',
+  jobId: '', firstName: '', lastName: '', fatherName: '', dob: '', gender: '', mobile: '', email: '', address1: '', address2: '', city: '', state: 'Tamil Nadu', pin: '', relocate: '',
+  introduction: '', skills: '', hasExperience: '', experienceYears: '', experienceDetails: '',
+  highestQualification: '', isStudent: '', gradYear: '', education: [emptyEducation()],
+  department: '', otherDepartment: '', siteWork: '', joinBy: '', consent: false, website: '',
 })
 
 const STEPS = [
-  ['Personal details', ['firstName', 'fatherName', 'dob', 'gender', 'mobile', 'email', 'address']],
-  ['Qualification and department', ['highestQualification', 'degree', 'specialization', 'department', 'otherDepartment']],
-  ['Education history', ['education']],
-  ['About you', ['introduction', 'skills', 'experienceYears', 'experienceDetails']],
-  ['Relocation and resume', ['relocate', 'resume']],
-  ['Check and submit', ['consent']],
+  ['Resume', ['resume']],
+  ['Basic details', ['firstName', 'lastName', 'fatherName', 'dob', 'gender', 'mobile', 'email', 'address1', 'address2', 'city', 'state', 'pin', 'relocate']],
+  ['Work history and skills', ['introduction', 'skills', 'hasExperience', 'experienceYears', 'experienceDetails']],
+  ['Education', ['highestQualification', 'isStudent', 'gradYear', 'education']],
+  ['Job questions', ['jobId', 'department', 'otherDepartment', 'siteWork', 'joinBy']],
+  ['Acknowledgement', ['consent']],
+  ['Review and submit', []],
 ]
 const LAST = STEPS.length - 1
 const stepOf = (key) => STEPS.findIndex(([, names]) => names.some((n) => key === n || key.startsWith(`${n}.`)))
-const niceDate = (iso) => iso.split('-').reverse().join('/')
+const YEARS = Array.from({ length: 7 }, (_, i) => String(new Date().getFullYear() + i))
 
-export default function RegisterPage({ department }) {
-  const [form, setForm] = useState(blank)
+// Kept for this browser tab only, so a refresh does not lose the form and a shared computer does not keep it.
+const KEY = 'kipi-application'
+const load = () => {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(KEY))
+    return d?.form ? { form: { ...blank(), ...d.form, consent: false }, reached: d.reached || 0 } : null
+  } catch { return null }
+}
+const save = (d) => { try { d ? sessionStorage.setItem(KEY, JSON.stringify(d)) : sessionStorage.removeItem(KEY) } catch { /* storage is blocked: the form still works */ } }
+
+export default function RegisterPage({ choice, jobs, jobsReady }) {
+  const [saved] = useState(load)
+  const [form, setForm] = useState(saved?.form || blank)
+  const [reached, setReached] = useState(saved?.reached || 0)
   const [file, setFile] = useState(null)
   const [step, setStep] = useState(0)
   const [errors, setErrors] = useState({})
@@ -39,26 +53,24 @@ export default function RegisterPage({ department }) {
   const submissionId = useRef(crypto.randomUUID())
   const heading = useRef(null)
   const moved = useRef(false)
-  const dirty = useRef(false)
   const onToken = useCallback((t) => setToken(t), [])
 
   const clear = (key) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key && !(key === 'education' && k.startsWith('education.')))))
-  const set = (name, value) => { dirty.current = true; setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage('') }
+  const set = (name, value) => { setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage('') }
   const p = (name) => ({ id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
 
-  useEffect(() => { if (department) setForm((f) => ({ ...f, department: department.name })) }, [department])
+  useEffect(() => { if (choice) setForm((f) => ({ ...f, jobId: choice.jobId || '', department: choice.department || f.department })) }, [choice])
+  useEffect(() => { if (!done) save({ form, reached }) }, [form, reached, done])
   useEffect(() => {
     if (!moved.current) return
     window.scrollTo({ top: 0, behavior: 'instant' })
     heading.current?.focus({ preventScroll: true })
   }, [step, done])
-  useEffect(() => {
-    const warn = (e) => { if (dirty.current) e.preventDefault() }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [])
 
-  const go = (n) => { moved.current = true; setMessage(''); setStep(n) }
+  const job = jobs.find((j) => j.id === form.jobId)
+  // The job closed after the form was started.
+  useEffect(() => { if (jobsReady && form.jobId && !job) setForm((f) => ({ ...f, jobId: '' })) }, [jobsReady, form.jobId, job])
+  const go = (n) => { moved.current = true; setMessage(''); setErrors({}); setStep(n); setReached((r) => Math.max(r, n)) }
   const showErrors = (found, text) => {
     const first = Math.min(...Object.keys(found).map(stepOf).filter((n) => n >= 0))
     if (Number.isFinite(first) && first !== step) go(first)
@@ -91,19 +103,22 @@ export default function RegisterPage({ department }) {
     setToken('')
     setAttempt((a) => a + 1)
     if (!out.ok) return out.fields && Object.keys(out.fields).length ? showErrors(out.fields, out.message) : setMessage(out.message)
-    dirty.current = false
+    save(null)
     moved.current = true
-    setDone({ id: out.candidateId, name: form.firstName.trim() })
+    setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
+    setForm(blank())
+    setFile(null)
   }
 
   if (done) {
     return (
-      <div className="register">
-        <div className="wrap done">
-          <h1 ref={heading} tabIndex={-1}>You are registered, {done.name}</h1>
+      <div className="wrap page">
+        <div className="done">
+          <h1 ref={heading} tabIndex={-1}>Thank you, {done.name}. We have your application.</h1>
+          {done.job && <p>Applied for: <strong>{done.job}</strong></p>}
           <p>Your Candidate ID</p>
           <p className="candidate-id">{done.id}</p>
-          <p>Write it down or take a screenshot. Quote it whenever you contact us about your registration.</p>
+          <p>Write it down or take a screenshot. Quote it whenever you contact us about your application.</p>
           {DEMO && <p className="note">Preview only: nothing was saved or sent.</p>}
           <a className="button dark" href="#home">Back to home</a>
         </div>
@@ -111,99 +126,122 @@ export default function RegisterPage({ department }) {
     )
   }
 
-  const needsDegree = NEEDS_DEGREE.includes(form.highestQualification)
+  const all = validate(form, file)
+  const complete = (i) => i < LAST && i <= reached && i !== step && !Object.keys(all).some((k) => stepOf(k) === i)
   const review = [
-    [0, [['Name', form.firstName], ["Father's name", form.fatherName], ['Date of birth', niceDate(form.dob)], ['Gender', form.gender], ['Mobile', form.mobile], ['Email', form.email], ['Address', form.address]]],
-    [1, [['Highest qualification', form.highestQualification], ['Degree', form.degree], ['Specialization', form.specialization], ['Department', form.department === 'Other Departments' ? form.otherDepartment : form.department]]],
-    [2, form.education.map((r) => [r.qualification, `${r.institution}, ${r.fromYear} to ${r.toYear}, ${r.score}${r.scoreType === 'CGPA' ? ' CGPA' : '%'}`])],
-    [3, [['Introduction', form.introduction], ['Skills', form.skills], ['Experience', form.hasExperience ? `${form.experienceYears} years. ${form.experienceDetails}` : 'Fresher']]],
-    [4, [['Willing to relocate', form.relocate], ['Resume', file?.name]]],
+    [0, [['File', file?.name]]],
+    [1, [['Name', `${form.firstName} ${form.lastName}`], ["Father's name", form.fatherName], ['Date of birth', niceDate(form.dob)], ['Gender', form.gender], ['Mobile', form.mobile], ['Email', form.email], ['Address', [form.address1, form.address2, form.city, `${form.state} ${form.pin}`].filter(Boolean).join(', ')], ['Willing to relocate', form.relocate]]],
+    [2, [['Introduction', form.introduction], ['Skills', form.skills], ['Experience', form.hasExperience === 'Yes' ? `${form.experienceYears} years. ${form.experienceDetails}` : 'Fresher']]],
+    [3, [['Highest qualification', form.highestQualification], ['Current student', form.isStudent === 'Yes' ? `Yes, graduating in ${form.gradYear}` : 'No'], ...form.education.map((r) => [r.qualification, `${[r.specialization, r.institution].filter(Boolean).join(', ')}, ${r.fromYear} to ${r.toYear}, ${r.score}${r.scoreType === 'CGPA' ? ' CGPA' : '%'}`])]],
+    [4, [[job ? 'Job' : 'Department', job ? job.title : form.department === 'Other Departments' ? form.otherDepartment : form.department], ['Can work on site', form.siteWork], ['Can join', form.joinBy]]],
   ]
 
   return (
-    <div className="register">
-      <div className="wrap register-grid">
-        <aside>
-          <h1>Candidate registration</h1>
+    <div className="wrap page">
+      <div className="apply-head">
+        <p>{job ? 'You are applying for' : 'General registration'}</p>
+        <h1>{job ? job.title : 'Register your profile'}</h1>
+        {job ? <button type="button" className="text-link" onClick={() => set('jobId', '')}>Register without choosing a job</button> : jobs.length > 0 && <a className="text-link" href="#jobs">Choose a job instead</a>}
+      </div>
+
+      <div className="register-grid">
+        <nav aria-label="Application steps">
           <ol className="stepper">
             {STEPS.map(([t], i) => (
-              <li key={t} className={i < step ? 'past' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>
-                {i < step ? <button type="button" onClick={() => go(i)} disabled={sending}>{t}</button> : <span>{t}</span>}
+              <li key={t} className={`${complete(i) ? 'past' : ''}${i === step ? ' now' : ''}`} aria-current={i === step ? 'step' : undefined}>
+                {i !== step && i <= reached ? <button type="button" onClick={() => go(i)} disabled={sending}>{t}</button> : <span>{t}</span>}
               </li>
             ))}
           </ol>
-        </aside>
+        </nav>
 
         <form className="form" onSubmit={submit} noValidate>
+          <div className="form-title">
+            <h2 ref={heading} tabIndex={-1}>{STEPS[step][0]}</h2>
+            {step < LAST && <p><span className="star">*</span> Required</p>}
+          </div>
           <p className="count">Step {step + 1} of {STEPS.length}</p>
-          <h2 ref={heading} tabIndex={-1}>{STEPS[step][0]}</h2>
 
-          {step === 0 && <div className="grid">
-            <Field label="First name" autoComplete="given-name" maxLength={80} {...p('firstName')} />
-            <Field label="Father's name" maxLength={80} {...p('fatherName')} />
-            <Field label="Date of birth" type="date" autoComplete="bday" {...p('dob')} />
-            <Field label="Gender" options={GENDERS} {...p('gender')} />
-            <Field label="Mobile number" type="tel" autoComplete="tel" maxLength={16} hint="10 digits. One registration per number." {...p('mobile')} />
-            <Field label="Email address" type="email" autoComplete="email" maxLength={120} {...p('email')} />
-            <Field label="Full address with PIN code" wide area rows={3} autoComplete="street-address" maxLength={400} {...p('address')} />
-          </div>}
+          {step === 0 && <>
+            {saved && !file && <p className="notice">Your earlier answers are still here. Choose your resume again to continue.</p>}
+            <ResumeUpload file={file} error={errors.resume} onFile={(f) => {
+              const bad = checkFile(f)
+              setFile(bad ? null : f)
+              setMessage('')
+              setErrors(bad ? { resume: bad } : {})
+            }} />
+          </>}
 
           {step === 1 && <div className="grid">
-            <Field label="Highest qualification" wide options={QUALIFICATIONS} {...p('highestQualification')} />
-            <Field label="Degree" optional={!needsDegree} placeholder="Such as B.E., Diploma, ITI trade" maxLength={120} {...p('degree')} />
-            <Field label="Specialization" optional={!needsDegree} placeholder="Such as Structural Engineering" maxLength={120} {...p('specialization')} />
-            <Field label="Preferred department" options={DEPARTMENTS} {...p('department')} />
-            {form.department === 'Other Departments' && <Field label="Which department?" maxLength={80} {...p('otherDepartment')} />}
+            <Field label="First name" hint="As shown on your government ID" autoComplete="given-name" maxLength={80} {...p('firstName')} />
+            <Field label="Last name or initial" hint="As shown on your government ID" autoComplete="family-name" maxLength={80} {...p('lastName')} />
+            <Field label="Father's name" wide maxLength={80} {...p('fatherName')} />
+            <Field label="Date of birth" type="date" autoComplete="bday" {...p('dob')} />
+            <Field label="Gender" options={GENDERS} {...p('gender')} />
+            <Field label="Mobile number" type="tel" autoComplete="tel" maxLength={16} placeholder="10-digit number" {...p('mobile')} />
+            <Field label="Email address" type="email" autoComplete="email" maxLength={120} {...p('email')} />
+            <Field label="Address line 1" wide placeholder="Door number, street, area" autoComplete="address-line1" maxLength={200} {...p('address1')} />
+            <Field label="Address line 2" wide optional autoComplete="address-line2" maxLength={200} {...p('address2')} />
+            <Field label="City or town" autoComplete="address-level2" maxLength={80} {...p('city')} />
+            <Field label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
+            <Field label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
+            <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
           </div>}
 
-          {step === 2 && <EducationList rows={form.education} errors={errors} onChange={(rows, key) => {
-            dirty.current = true
-            setForm((f) => ({ ...f, education: rows }))
-            setMessage('')
-            if (key) clear(key)
-          }} />}
-
-          {step === 3 && <div className="grid">
+          {step === 2 && <div className="grid">
             <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used.`} {...p('introduction')} />
             <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
-            <label className="check wide"><input id="hasExperience" type="checkbox" checked={form.hasExperience} onChange={(e) => set('hasExperience', e.target.checked)} />I have work experience</label>
-            {form.hasExperience && <>
+            <YesNo label="Do you have work experience?" {...p('hasExperience')} />
+            {form.hasExperience === 'Yes' && <>
               <Field label="Years of experience" inputMode="decimal" maxLength={4} {...p('experienceYears')} />
               <Field label="Experience details" wide area hint="Company, role and what you worked on" maxLength={1500} {...p('experienceDetails')} />
             </>}
           </div>}
 
-          {step === 4 && <>
-            <fieldset className="field relocate" aria-describedby={errors.relocate ? 'relocate-error' : undefined}>
-              <legend>Are you willing to relocate?</legend>
-              <p className="hint">Our campus is at Murugantholuvu, Chennimalai, in Erode district.</p>
-              {RELOCATE.map((r) => <label key={r}><input type="radio" name="relocate" checked={form.relocate === r} aria-invalid={errors.relocate ? true : undefined} onChange={() => set('relocate', r)} />{r}</label>)}
-              {errors.relocate && <p className="error" id="relocate-error">{errors.relocate}</p>}
-            </fieldset>
-            <h3 className="sub">Resume</h3>
-            <ResumeUpload file={file} error={errors.resume} onFile={(f) => {
-              dirty.current = true
-              const bad = checkFile(f)
-              setFile(bad ? null : f)
+          {step === 3 && <>
+            <div className="grid">
+              <Field label="Highest qualification" wide options={QUALIFICATIONS} {...p('highestQualification')} />
+              <YesNo label="Are you currently a student?" {...p('isStudent')} />
+              {form.isStudent === 'Yes' && <Field label="Expected graduation year" options={YEARS} {...p('gradYear')} />}
+            </div>
+            <EducationList rows={form.education} errors={errors} needsBranch={NEEDS_DEGREE.includes(form.highestQualification)} onChange={(rows, key) => {
+              setForm((f) => ({ ...f, education: rows }))
               setMessage('')
-              setErrors(({ resume, ...rest }) => (bad ? { ...rest, resume: bad } : rest))
+              if (key) clear(key)
             }} />
+          </>}
+
+          {step === 4 && <div className="grid">
+            {job ? <p className="notice wide">Department: <strong>{job.department}</strong></p> : <>
+              <Field label="Preferred department" wide options={DEPARTMENTS} {...p('department')} />
+              {form.department === 'Other Departments' && <Field label="Which department?" wide maxLength={80} {...p('otherDepartment')} />}
+            </>}
+            <YesNo label="Can you work on site at the plant or quarry?" {...p('siteWork')} />
+            <Field label="When can you join?" wide options={JOIN_BY} {...p('joinBy')} />
+          </div>}
+
+          {step === 5 && <>
+            <ul className="terms">
+              <li>The details and resume I have given are true and correct.</li>
+              <li>False or missing information may lead to my application being rejected.</li>
+              <li>Kannan Infra Projects may store my details and resume, and contact me about jobs.</li>
+              <li>Registering does not guarantee an interview or a job.</li>
+            </ul>
+            <div className="field">
+              <label className={`tick${form.consent ? ' on' : ''}`}>I have read and agree to the points above.
+                <input id="consent" type="checkbox" checked={form.consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'consent-error' : undefined} onChange={(e) => set('consent', e.target.checked)} />
+              </label>
+              {errors.consent && <p className="error" id="consent-error">{errors.consent}</p>}
+            </div>
           </>}
 
           {step === LAST && <>
             {review.map(([i, rows]) => (
               <section className="review" key={i}>
-                <div><h3>{STEPS[i][0]}</h3><button type="button" className="text-link" disabled={sending} aria-label={`Change ${STEPS[i][0]}`} onClick={() => go(i)}>Change</button></div>
+                <div><h3>{STEPS[i][0]}</h3><button type="button" className="text-link" disabled={sending} aria-label={`Edit ${STEPS[i][0]}`} onClick={() => go(i)}>Edit</button></div>
                 <dl>{rows.filter(([, v]) => v).map(([k, v], n) => <div key={n}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
               </section>
             ))}
-            <div className="field">
-              <label className="check">
-                <input id="consent" type="checkbox" checked={form.consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'consent-error' : undefined} onChange={(e) => set('consent', e.target.checked)} />
-                These details are correct. Kannan Infra Projects may store them with my resume and contact me about jobs.
-              </label>
-              {errors.consent && <p className="error" id="consent-error">{errors.consent}</p>}
-            </div>
             {TURNSTILE_SITE_KEY && <Turnstile onToken={onToken} resetKey={attempt} />}
           </>}
 
@@ -211,8 +249,9 @@ export default function RegisterPage({ department }) {
           <p className="message" role="alert">{message}</p>
           <div className="form-actions">
             {step > 0 && <button type="button" className="button plain" disabled={sending} onClick={() => go(step - 1)}>Back</button>}
-            <button className="button" disabled={sending}>{step < LAST ? 'Next' : sending ? 'Submitting, please wait' : 'Submit registration'}</button>
+            <button className="button" disabled={sending}>{step < LAST ? 'Continue' : sending ? 'Submitting, please wait' : 'Submit application'}</button>
           </div>
+          <p className="hint saved">Your answers stay in this tab until you submit or close it.</p>
         </form>
       </div>
     </div>

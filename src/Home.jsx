@@ -1,7 +1,8 @@
+import { JobCard, JobsStatus } from './Jobs.jsx'
 import hero from './images/plant-aerial.jpg'
-import { FIGURES, PLACES, INNOVATIONS, LEADERS, JOBS, BENEFITS, AREAS, CONTACT, blockTruck } from './content.js'
+import { FIGURES, PLACES, INNOVATIONS, LEADERS, JOBS, BENEFITS, AREAS, CONTACT, HIRING, blockTruck } from './content.js'
 
-export default function Home({ onApply }) {
+export default function Home({ data, onApply }) {
   return (
     <>
       <section className="hero" id="home">
@@ -10,12 +11,20 @@ export default function Home({ onApply }) {
         <div className="hero-panel">
           <h1>Build your career with Kannan Infra Projects</h1>
           <p>We cut the stone, make the sand and mix the concrete that builds Erode, Tiruppur and Namakkal. Come and work with us.</p>
-          <div className="actions"><a className="button big" href="#register">Register now</a><a className="text-link" href="#departments">See departments</a></div>
+          <div className="actions"><a className="button big" href="#jobs">See openings</a><a className="text-link" href="#register">Register your profile</a></div>
         </div>
       </section>
 
       <section className="figures" aria-label="Company in numbers">
         <dl className="wrap">{FIGURES.map(([n, t]) => <div key={n}><dt>{t}</dt><dd>{n}</dd></div>)}</dl>
+      </section>
+
+      <section className="band pale" id="openings">
+        <div className="wrap">
+          <div className="page-head"><h2>Current openings</h2>{data.jobs.length > 3 && <a className="text-link" href="#jobs">See all {data.jobs.length}</a>}</div>
+          <JobsStatus data={data} />
+          <div className="job-list">{data.jobs.slice(0, 3).map((j) => <JobCard key={j.id} job={j} />)}</div>
+        </div>
       </section>
 
       <section className="band" id="company">
@@ -61,11 +70,19 @@ export default function Home({ onApply }) {
                 <div className="job">
                   <div><h4>What you would do</h4><ul>{j.do.map((d) => <li key={d}>{d}</li>)}</ul></div>
                   <div><h4>Useful skills</h4><p>{j.fit}</p></div>
-                  <button type="button" className="button dark" onClick={() => onApply(name)}>Register for this department</button>
+                  <button type="button" className="button dark" onClick={() => onApply({ department: name })}>Register for this department</button>
                 </div>
               </details>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="band pale" id="hiring">
+        <div className="wrap">
+          <h2>What happens after you apply</h2>
+          <ol className="hiring">{HIRING.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <p className="lead">Students and freshers are welcome. Final-year students can apply now and tell us when they graduate.</p>
         </div>
       </section>
 
@@ -93,7 +110,7 @@ export default function Home({ onApply }) {
       </section>
 
       <section className="closing">
-        <div className="wrap"><h2>Ready to join us?</h2><p>Keep your resume and marks ready. The form has six short steps.</p><a className="button dark big" href="#register">Register now</a></div>
+        <div className="wrap"><h2>Ready to join us?</h2><p>Keep your resume and marks ready. The form has seven short steps.</p><a className="button dark big" href="#register">Register now</a></div>
       </section>
     </>
   )

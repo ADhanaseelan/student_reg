@@ -59,6 +59,14 @@ export const BENEFITS = [
   ['A part in new technology', 'Computer vision, automation and electric equipment are already in use here.'],
 ]
 
+// DRAFT: HR to confirm these steps.
+export const HIRING = [
+  ['Apply online', 'Fill in the form and keep your Candidate ID.'],
+  ['HR review', 'HR checks your profile against the role.'],
+  ['Interview', 'If you are shortlisted, HR calls you to fix a time.'],
+  ['Offer', 'Selected candidates get the role, pay and joining date in writing.'],
+]
+
 export const AREAS = [
   ['Erode district', 'Erode, Perundurai, Gobichettipalayam, Bhavani, Anthiyur, Chennimalai, Modakurichi, Kodumudi, Sivagiri, Arachalur'],
   ['Tiruppur district', 'Tiruppur, Kangeyam, Dharapuram, Uthukuli'],
