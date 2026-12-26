@@ -1,8 +1,8 @@
 import { JobCard, JobsStatus } from './Jobs.jsx'
 import Steps from './components/Steps.jsx'
 import RegisterForm from './RegisterForm.jsx'
-import { CivilMan, CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
-import { DrawingScene, GrowScene, PlantScene } from './art/Scenes.jsx'
+import { CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
+import { DrawingScene, GrowScene, Icon, PlantScene } from './art/Scenes.jsx'
 import { FIGURES, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
 
 const SCENES = [PlantScene, DrawingScene, GrowScene]
@@ -29,7 +29,6 @@ export default function Home({ data, choice }) {
             <div className="actions"><a className="button big" href="#register">Apply for the GETs programme</a><a className="text-link" href="#about">Discover the programme</a></div>
           </div>
           <div className="quote"><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
-          <svg className="hero-people" viewBox="-100 -470 400 330" aria-hidden="true"><g transform="translate(182 0)"><CivilWoman /></g><g transform="translate(10 14)"><CivilMan /></g></svg>
         </div>
       </section>
       <div className="stripe" aria-hidden="true" />
@@ -47,9 +46,11 @@ export default function Home({ data, choice }) {
 
       <section className="band white compact" id="deliver">
         <div className="wrap">
-          <Label>Our capabilities</Label>
           <div className="head"><h2>What we deliver</h2><p>Since 1990 we have supplied building materials from our own campus near Chennimalai to Erode, Tiruppur and Namakkal districts.</p></div>
-          <dl className="figures">{FIGURES.map(([n, t]) => <div key={n}><dt>{t}</dt><dd>{n}</dd></div>)}</dl>
+          <div className="capabilities">
+            <h3 className="label">Our capabilities</h3>
+            <dl className="figures">{FIGURES.map(([n, t, icon]) => <div key={n}><dt>{t}</dt><dd><i><Icon name={icon} /></i>{n}</dd></div>)}</dl>
+          </div>
         </div>
       </section>
 

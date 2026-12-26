@@ -3,10 +3,10 @@
 import farmhouse from './images/farmhouse.jpg'
 
 export const FIGURES = [
-  ['1990', 'Year the business began'],
-  ['100 acres', 'Mining campus in Chennimalai'],
-  ['10 million tons', 'Blue metal reserves'],
-  ['150 tons an hour', 'Capacity of our 4-stage sand plant'],
+  ['1990', 'Year the business began', 'calendar'],
+  ['100 acres', 'Mining campus in Chennimalai', 'hill'],
+  ['10 million tons', 'Blue metal reserves', 'rocks'],
+  ['150 tons an hour', 'Capacity of our 4-stage sand plant', 'plant'],
 ]
 
 export const LEADERS = [
