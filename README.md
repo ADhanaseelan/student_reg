@@ -1,0 +1,70 @@
+# student_reg: KIPI careers and candidate registration
+
+Company careers site for Kannan Infra Projects (KIPIPL), with a six-step registration form on its own page (`/#register`).
+
+React + Vite website, Google Apps Script backend, Google Sheets database, private Google Drive resume storage.
+
+## 1. Set up the backend (Google)
+
+Use a company Google account, not a personal one. That account owns all candidate data.
+
+1. Open https://script.google.com and create a new project named `KIPI Careers`.
+2. Replace the contents of `Code.gs` with `apps-script/Code.gs`.
+3. In Project Settings, tick "Show appsscript.json", then replace that file with `apps-script/appsscript.json`.
+4. Select the function `setup` and press Run. Approve the permissions. The log shows links to the new spreadsheet and resume folder.
+5. Press Deploy > New deployment > Web app. Execute as: **Me**. Who has access: **Anyone**. Copy the URL ending in `/exec`.
+
+"Anyone" lets candidates submit the form. It does not give access to the spreadsheet or the resumes. If "Anyone" is missing, your Google Workspace admin has restricted it.
+
+When you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version. This keeps the same URL.
+
+## 2. Give HR access
+
+Share the spreadsheet and the resume folder with each HR person by email. Keep General access on **Restricted** for both.
+
+## 3. Turn on bot protection (do this before going live)
+
+1. In Cloudflare, create a free Turnstile widget for `careers.kipipl.com`.
+2. Put the **secret key** in Apps Script > Project Settings > Script properties, named `TURNSTILE_SECRET`.
+3. Put the **site key** in Vercel as `VITE_TURNSTILE_SITE_KEY`.
+
+Set both or neither. With only the secret set, every registration is refused.
+
+## 4. Run on your computer
+
+    npm install
+    cp .env.example .env      # paste the /exec URL into VITE_API_URL
+    npm run dev
+    npm test                  # backend tests, no Google account needed
+
+## 5. Publish on Vercel
+
+1. Push this folder to a private GitHub repository and import it in Vercel (framework: Vite).
+2. Add `VITE_API_URL` (and the Turnstile site key) under Environment Variables, then deploy. Redeploy after changing either.
+3. In Settings > Domains add `careers.kipipl.com`. Vercel shows a CNAME record. Add it where the kipipl.com DNS is managed.
+
+## 6. Check before sharing the link
+
+- Register once with a PDF and once with a DOCX.
+- Confirm one row in Candidates, one row per qualification in Education, and that the resume link opens for HR.
+- Open the resume link in a private browser window. It must ask for sign-in.
+- Delete the test rows and files.
+
+## Company text and photos
+
+All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
+
+**HR must confirm before launch:** the duties and skills under `JOBS` are drafts, and `BENEFITS` is based on KIPI's job posts on Indeed.
+
+## Registration rules
+
+- One registration per mobile number and per email address. Both are checked by the backend, so they cannot be bypassed in the browser. To let someone register again, delete their row in Candidates and their rows in Education.
+- Names use letters only. Mobile numbers must be valid 10-digit Indian numbers. Education years and experience must fit the date of birth.
+- The same education record cannot be added twice.
+- Resumes must be real PDF, DOC or DOCX files, up to 5 MB.
+
+These checks catch wrong formats. They do not prove that a phone number or email belongs to the person. That needs an OTP, which is not included.
+
+## Rules you can change
+
+`CONFIG` in `Code.gs`: minimum age 18, resume limit 5 MB, 10 education records, 500 registrations a day. If you change age, file size, record limit or any option list, change `src/config.js` too. `npm test` tells you if they differ.

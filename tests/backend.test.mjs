@@ -1,0 +1,124 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as front from '../src/config.js'
+import { loadBackend } from './gas-mock.mjs'
+
+const b64 = (head, n = 2000) => Buffer.concat([Buffer.from(head, 'hex'), Buffer.alloc(n, 65)]).toString('base64')
+const PDF = b64('25504446')
+let n = 0
+const person = () => { n++; return { mobile: `98765${String(10000 + n)}`, email: `test${n}@example.com` } }
+const good = (over = {}) => ({
+  submissionId: crypto.randomUUID(), firstName: 'Test', fatherName: 'Parent', dob: '2000-02-29', gender: 'Female', ...person(), relocate: 'Yes',
+  address: '12 Test Street, Erode 638001', highestQualification: "Bachelor's degree", degree: 'B.E.', specialization: 'Civil', department: 'Civil Engineering',
+  introduction: 'I am a civil engineer who likes site work.', skills: 'AutoCAD', hasExperience: false, consent: true, website: '',
+  education: [{ institution: 'A', qualification: 'B.E.', specialization: '', fromYear: '2017', toYear: '2021', score: '8.2', scoreType: 'CGPA' }, { institution: 'B', qualification: 'HSC', specialization: '', fromYear: '2015', toYear: '2017', score: '91', scoreType: 'Percentage' }],
+  resume: { name: 'cv.pdf', data: PDF }, ...over,
+})
+
+test('browser and backend lists and limits match', () => {
+  const { lists } = loadBackend().ctx
+  for (const k of ['GENDERS', 'RELOCATE', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
+  for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES']) assert.equal(lists.CONFIG[k], front[k])
+})
+
+test('saves the candidate, education rows and resume', () => {
+  const b = loadBackend()
+  const out = b.post(good({ mobile: '+91 98765 43210', email: 'Test@Example.com' }))
+  assert.match(out.candidateId, /^KIPI-\d{4}-00001$/)
+  const [head, row] = b.sheets.Candidates.rows
+  const cell = (n) => row[head.indexOf(n)]
+  assert.equal(cell('Mobile Number'), '9876543210')
+  assert.equal(cell('Email Address'), 'test@example.com')
+  assert.equal(cell('Willing to Relocate'), 'Yes')
+  assert.equal(cell('Application Status'), 'New')
+  assert.equal(cell('Resume File ID'), 'FILE1')
+  assert.equal(b.sheets.Education.rows.length, 3)
+  assert.equal(b.sheets.Education.rows[1][6], '8.2 CGPA')
+  assert.equal(b.files.length, 1)
+})
+
+test('IDs are unique and rows grow past the sheet size', () => {
+  const b = loadBackend()
+  const ids = Array.from({ length: 12 }, () => b.post(good()).candidateId)
+  assert.equal(new Set(ids).size, 12)
+  assert.equal(b.sheets.Candidates.rows.length, 13)
+})
+
+test('refuses a second registration with the same mobile or email', () => {
+  const b = loadBackend(), first = good()
+  b.post(first)
+  const sameMobile = b.post(good({ mobile: `+91 ${first.mobile}` }))
+  assert.equal(sameMobile.code, 'DUPLICATE')
+  assert.deepEqual(Object.keys(sameMobile.fields), ['mobile'])
+  assert.deepEqual(Object.keys(b.post(good({ email: first.email.toUpperCase() })).fields), ['email'])
+  assert.equal(b.sheets.Candidates.rows.length, 2)
+  assert.equal(b.files.length, 1)
+})
+
+test('a retry returns the same ID without a second record', () => {
+  const b = loadBackend(), body = good()
+  assert.equal(b.post(body).candidateId, b.post(body).candidateId)
+  assert.equal(b.sheets.Candidates.rows.length, 2)
+})
+
+test('formula text is stored as plain text', () => {
+  const b = loadBackend()
+  b.post(good({ skills: '=IMPORTXML("x")' }))
+  assert.ok(b.sheets.Candidates.rows[1].includes('\'=IMPORTXML("x")'))
+})
+
+test('refuses bad input', () => {
+  const b = loadBackend()
+  const field = (over, name) => assert.ok(b.post(good(over)).fields?.[name], name)
+  field({ dob: '2001-02-29' }, 'dob')
+  field({ dob: `${new Date().getFullYear() - 10}-01-01` }, 'dob')
+  field({ mobile: '12345' }, 'mobile')
+  field({ mobile: '9999999999' }, 'mobile')
+  field({ firstName: 'R2D2' }, 'firstName')
+  field({ address: 'Erode' }, 'address')
+  field({ introduction: 'Hi' }, 'introduction')
+  field({ relocate: '' }, 'relocate')
+  field({ hasExperience: true, experienceYears: '30', experienceDetails: 'x' }, 'experienceYears')
+  field({ education: [good().education[0], good().education[0]] }, 'education.1.institution')
+  field({ education: [{ ...good().education[0], fromYear: '1999' }] }, 'education.0.fromYear')
+  field({ email: 'nope' }, 'email')
+  field({ department: 'Made up' }, 'department')
+  field({ department: 'Other Departments' }, 'otherDepartment')
+  field({ consent: 'yes' }, 'consent')
+  field({ education: [] }, 'education')
+  field({ education: [{ ...good().education[0], toYear: '2010' }] }, 'education.0.toYear')
+  field({ education: [{ ...good().education[0], score: '82' }] }, 'education.0.score')
+  field({ education: [null] }, 'education.0.institution')
+  field({ resume: { name: 'cv.exe', data: PDF } }, 'resume')
+  field({ resume: { name: 'cv.pdf', data: b64('4d5a9000') } }, 'resume')
+  field({ resume: { name: 'cv.pdf', data: b64('25504446', 5 * 1024 * 1024) } }, 'resume')
+  assert.equal(b.post('not json').code, 'BAD_REQUEST')
+  assert.equal(b.post(good({ website: 'spam' })).code, 'BAD_REQUEST')
+  assert.equal(b.files.length, 0)
+  assert.equal(b.sheets.Candidates.rows.length, 1)
+})
+
+test('accepts DOC and DOCX', () => {
+  const b = loadBackend()
+  assert.ok(b.post(good({ resume: { name: 'cv.doc', data: b64('d0cf11e0') } })).ok)
+  assert.ok(b.post(good({ resume: { name: 'cv.DOCX', data: b64('504b0304') } })).ok)
+})
+
+test('a sheet failure leaves no partial record, and a retry works', () => {
+  const b = loadBackend(), body = good()
+  b.failOn.sheet = 'Candidates'
+  assert.equal(b.post(body).code, 'SERVER')
+  assert.equal(b.files[0].trashed, true)
+  assert.equal(b.sheets.Education.rows.length, 1)
+  b.failOn.sheet = null
+  assert.ok(b.post(body).ok)
+})
+
+test('security check and daily limit', () => {
+  const b = loadBackend()
+  b.props.set('TURNSTILE_SECRET', 's')
+  assert.equal(b.post(good()).code, 'CAPTCHA')
+  assert.ok(b.post(good({ captchaToken: 'good' })).ok)
+  b.props.set('DAY_COUNT', '500')
+  assert.equal(b.post(good({ captchaToken: 'good' })).code, 'BUSY')
+})
