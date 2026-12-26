@@ -34,7 +34,7 @@ export default function Home({ data, choice }) {
 
       <section className="band light" id="about">
         <div className="wrap about">
-          <div className="team-box"><Team /><p className="chip one">Real-world exposure</p><p className="chip two">Core engineering</p><p className="chip three">Learn and grow</p></div>
+          <div className="team-box"><Team /><ul><li>Real-world exposure</li><li>Core engineering</li><li>Learn and grow</li></ul></div>
           <div>
             <Label>About the initiative</Label>
             <h2 className="calm">Building talent with Kannan Infra Group through <span className="gold">real work.</span></h2>
