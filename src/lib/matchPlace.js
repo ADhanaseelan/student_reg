@@ -66,16 +66,16 @@ export function compareAddress(form, place) {
   return { rows, result: has('different') ? 'different' : has('empty') ? 'incomplete' : sure ? 'same' : 'unknown' }
 }
 
-// Compares the typed address with the India Post names for its PIN code. list: { pin: [state, district, ...places] }
+// Compares the typed address with the India Post names for its PIN code. list: { pin: [state, main town, district, ...places] }
 export function checkPin(form, list) {
   const pin = form.pin.trim()
   const entry = list[pin]
   if (!entry) return { ok: false, errors: { pin: 'This PIN code is not in the India Post list. Check the number.' } }
-  const [state, ...names] = entry
+  const [state, , ...names] = entry
   const errors = {}
   if (state && form.state && form.state !== state) errors.state = `PIN code ${pin} is in ${state}.`
   // Suburbs use the name of the big city nearby, such as Chennai for a PIN code in Chengalpattu district.
-  const near = [...new Set(Object.entries(list).filter(([p]) => p.slice(0, 3) === pin.slice(0, 3)).map(([, v]) => v[1]))]
+  const near = [...new Set(Object.entries(list).filter(([p]) => p.slice(0, 3) === pin.slice(0, 3)).map(([, v]) => v[2]))]
   const fits = (v) => [...names, ...near].some((n) => samePlace(v, n))
   const examples = [...new Set(names.slice(0, 4))].join(', ')
   if (form.currentCity.trim() && !fits(form.currentCity)) errors.currentCity = `This does not match PIN code ${pin}. Use your city or district, such as ${names[0]}.`
@@ -83,4 +83,21 @@ export function checkPin(form, list) {
   if (form.town.trim() && form.area.trim() && !fits(form.town) && !fits(form.area)) errors.town = `Neither this town nor your area matches PIN code ${pin}, which covers ${examples}.`
   const full = ['currentCity', 'area', 'town', 'state'].every((n) => form[n].trim())
   return { ok: full && !Object.keys(errors).length, errors }
+}
+
+// positions: [pin, latitude, longitude, pin, ...] in thousandths of a degree
+export function closestPins(positions, lat, lng) {
+  const out = []
+  const shrink = Math.cos((lat * Math.PI) / 180)
+  for (let i = 0; i < positions.length; i += 3) out.push({ pin: String(positions[i]), km: Math.hypot(positions[i + 1] / 1000 - lat, (positions[i + 2] / 1000 - lng) * shrink) * 111.2 })
+  return out.sort((a, b) => a.km - b.km)
+}
+
+// Without Google the position is compared by distance. A PIN code area can be wide in villages, and post office positions are approximate.
+const NEAR_KM = 25
+export function compareDistance(form, near) {
+  const pin = form.pin.trim()
+  if (!/^\d{6}$/.test(pin)) return { rows: [], result: 'incomplete' }
+  const km = near.km[pin]
+  return { rows: [], km, result: km === undefined ? 'unknown' : km <= NEAR_KM ? 'same' : 'different' }
 }

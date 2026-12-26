@@ -13,7 +13,7 @@ export default function Field({ id, label, error, hint, optional, half, options,
       <label htmlFor={id}>{label}{!optional && <span className="star" aria-hidden="true">{'\u00a0*'}</span>}</label>
       {options ? (
         <select {...props}>
-          <option value="">Select an option</option>
+          <option value="">Select</option>
           {options.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : area ? <textarea rows={4} {...props} /> : <input type="text" {...props} />}

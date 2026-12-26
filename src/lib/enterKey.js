@@ -14,7 +14,7 @@ export function moveOnEnter(e, hasFile) {
   if (e.repeat) return
 
   const form = e.currentTarget
-  const boxes = [...form.querySelectorAll('input, select, textarea')].filter((x) => !x.closest('.trap') && !x.closest('[hidden]'))
+  const boxes = [...form.querySelectorAll('input, select, textarea')].filter((x) => !x.closest('.trap') && !('skip' in x.dataset) && !x.closest('[hidden]'))
   const empty = (x) => {
     if (x.type === 'file') return !hasFile
     if (x.type === 'radio') return ![...form.querySelectorAll('input[type=radio]')].some((r) => r.name === x.name && r.checked)

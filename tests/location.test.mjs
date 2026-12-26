@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { samePlace, compareAddress, checkPin } from '../src/lib/matchPlace.js'
+import { samePlace, compareAddress, compareDistance, closestPins, checkPin } from '../src/lib/matchPlace.js'
 import { loadBackend } from './gas-mock.mjs'
 
 test('spelling variations of one place are the same', () => {
@@ -37,4 +37,13 @@ test('the typed address must fit its PIN code', () => {
   assert.equal(check('638001', 'asd', 'asd', 'asd'), 'currentCity,town')
   assert.equal(check('638001', 'Chennai', 'Erode', 'Bazaar'), 'currentCity')
   assert.equal(check('682001', 'Kochi', 'Kochi', 'Fort'), 'state')
+})
+
+test('without Google, the PIN code is compared by distance', () => {
+  const positions = JSON.parse(fs.readFileSync(new URL('../src/data/positions.json', import.meta.url)))
+  const all = closestPins(positions, 11.1635, 77.6016) // Chennimalai post office
+  assert.ok(all.slice(0, 3).some((p) => p.pin === '638051'))
+  const near = Object.assign(all.slice(0, 8), { km: Object.fromEntries(all.map((p) => [p.pin, p.km])) })
+  const result = (pin) => compareDistance({ pin }, near).result
+  assert.deepEqual([result('638051'), result('638052'), result('600001'), result('636001'), result(''), result('638714')], ['same', 'same', 'different', 'different', 'incomplete', 'unknown'])
 })

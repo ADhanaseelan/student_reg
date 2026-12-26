@@ -67,7 +67,15 @@ Every address is compared with the India Post list for its PIN code, on any devi
 
 ## Get location
 
-The button finds where the candidate is and compares it with the typed address (`src/lib/matchPlace.js`). City, town, state and PIN code must be the same. Small spelling differences and old names (Trichy, Tiruchirappalli) are accepted. The area is compared as a help only, and the street is not compared. If they differ, the candidate must correct the address or tick "I am not there right now".
+The button does something useful on every device:
+
+1. **Position and Google connected:** the full address is filled in and compared, as described below.
+2. **Position but no Google connection:** the candidate chooses from the closest PIN codes (`src/data/positions.json`). A typed PIN code more than 25 km away counts as different.
+3. **No exact position** (most desktop computers, or location blocked): the candidate types the PIN code, and the state, city and town are filled in from it.
+
+Browsers give a position only on https and on localhost, so test phones on the deployed site and not on the Wi-Fi address.
+
+With Google connected, the button finds where the candidate is and compares it with the typed address (`src/lib/matchPlace.js`). City, town, state and PIN code must be the same. Small spelling differences and old names (Trichy, Tiruchirappalli) are accepted. The area is compared as a help only, and the street is not compared. If they differ, the candidate must correct the address or tick "I am not there right now".
 
 The result is saved in the **Location Check** column: `Matched`, `Different` (they said they are away), `PIN code matched` (no GPS, but the address fits its PIN code) or `Not checked`. It comes from the candidate's browser, so treat it as a help and not as proof.
 

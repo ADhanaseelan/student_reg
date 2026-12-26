@@ -9,7 +9,7 @@ import Turnstile from './components/Turnstile.jsx'
 import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
-import { compareAddress } from './lib/matchPlace.js'
+import { compareAddress, compareDistance } from './lib/matchPlace.js'
 import { lookUpPin, pinResult } from './lib/pins.js'
 import { moveOnEnter } from './lib/enterKey.js'
 import { registerCandidate } from './lib/api.js'
@@ -53,6 +53,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
   const [reading, setReading] = useState('')
   const [place, setPlace] = useState(null) // address found by Get location, kept in memory only
+  const [helping, setHelping] = useState(false) // fill the address from the PIN code, because there is no exact address
+  const byHelp = useRef({}) // what the PIN code filled in, so that a new PIN code can replace it
   const [pinData, setPinData] = useState(null) // India Post names for the typed PIN code
   const readCount = useRef(0)
   const submissionId = useRef(newId())
@@ -73,9 +75,10 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   useEffect(() => { if (jobsReady && form.jobId && !job) setForm((f) => ({ ...f, jobId: '' })) }, [jobsReady, form.jobId, job])
   const live = useRef(form) // the newest answers, because finding a position takes a few seconds
   live.current = form
-  const check = place && compareAddress(form, place)
-  // A GPS match is stronger than the PIN code list, so it settles the address by itself.
-  const pinCheck = (data) => (check?.result === 'same' ? null : pinResult(form, data))
+  const compare = (f, at) => (at.near ? compareDistance(f, at.near) : compareAddress(f, at))
+  const check = place && compare(form, place)
+  // An address from Google is stronger than the PIN code list, so it settles the address by itself.
+  const pinCheck = (data) => (check?.result === 'same' && !place.near ? null : pinResult(form, data))
   const byPin = pinCheck(pinData)
   const addressField = (name) => ({ ...p(name), error: errors[name] || byPin?.errors[name] })
   useEffect(() => {
@@ -83,6 +86,18 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     lookUpPin(form.pin.trim()).then((d) => { if (current) setPinData(d) })
     return () => { current = false }
   }, [form.pin])
+  const pin = form.pin.trim()
+  const entry = pinData?.pin === pin ? pinData.list[pin] : null
+  useEffect(() => {
+    if (!helping || !entry) return
+    const [state, town, district] = entry
+    const free = (f, n) => !f[n].trim() || f[n] === byHelp.current[n]
+    const f = live.current
+    const use = { ...(state && { state }), ...(district && free(f, 'currentCity') && { currentCity: district }), ...(free(f, 'town') && { town }), ...(free(f, 'area') && { area: '' }) }
+    byHelp.current = use
+    setForm((old) => ({ ...old, ...use }))
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !use[k])))
+  }, [helping, entry])
   const showErrors = (found, text) => {
     setErrors(found)
     setMessage(text)
@@ -127,11 +142,28 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   function found(next) {
     const now = live.current
     setPlace(next)
+    setHelping(Boolean(next.near))
+    if (next.near) return set('locationAway', false)
     const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => now[n].trim())
     // The state starts as Tamil Nadu, so it counts as typed only when another part is.
     if (!typed) return putAddress(next.address)
     if (compareAddress(now, next).result === 'different') return set('locationAway', false)
     putAddress(Object.fromEntries(Object.entries(next.address).filter(([n]) => !now[n].trim())))
+  }
+  function noPosition() {
+    setPlace(null)
+    setHelping(true)
+    if (!/^\d{6}$/.test(live.current.pin.trim())) setTimeout(() => document.getElementById('pin')?.focus(), 60)
+  }
+  // From the list of PIN codes near the candidate. A different address is replaced, an unfinished one is completed.
+  function choosePin(value) {
+    if (check?.result === 'different') for (const n of ['currentCity', 'town', 'area']) byHelp.current[n] = form[n]
+    set('pin', value)
+  }
+  function chooseArea(value) {
+    set('area', value)
+    byHelp.current = { ...byHelp.current, area: value }
+    if (!form.town.trim()) set('town', value)
   }
 
   async function submit(e) {
@@ -156,6 +188,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
     setForm(blank())
     setPlace(null)
+    setHelping(false)
     setFile(null)
     setAuto(new Set())
     setReading('')
@@ -230,8 +263,9 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
           <Field label="Town" maxLength={80} {...addressField('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
-          <GetLocation place={place} check={check} pinOk={byPin?.ok ? form.pin.trim() : ''} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''}
-            onFound={found} onFailed={() => { setPlace(null) }} onReplace={() => putAddress(place.address)} onAway={(v) => set('locationAway', v)} />
+          <GetLocation place={place} check={check} pin={pin} pinPlaces={helping && entry ? [...new Set(entry.slice(3))] : null} pinOk={byPin?.ok && check?.result !== 'different'} helping={helping}
+            area={form.area} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
+            onReplace={() => putAddress(place.address)} onPin={choosePin} onArea={chooseArea} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
         </div>
       </section>

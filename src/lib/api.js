@@ -48,7 +48,7 @@ export async function registerCandidate(form, file, submissionId, captchaToken) 
 export async function findAddress(lat, lng) {
   if (!API_URL) return { ok: false, code: 'OFFLINE' }
   try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'locate', lat, lng }) })
+    const res = await fetch(API_URL, { signal: AbortSignal.timeout?.(12000), method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'locate', lat, lng }) })
     return await res.json()
   } catch { return { ok: false } }
 }
