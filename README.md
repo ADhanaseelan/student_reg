@@ -50,7 +50,7 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 ## 5. Publish on Vercel
 
 1. Push this folder to a private GitHub repository and import it in Vercel (framework: Vite).
-2. Add `VITE_API_URL` (and the Turnstile site key) under Environment Variables, then deploy. Redeploy after changing either.
+2. The backend URL is in `src/config.js`. `VITE_API_URL` is only needed to use another one. Add it (and the Turnstile site key) under Environment Variables, and redeploy after changing either.
 3. In Settings > Domains add `careers.kipipl.com`. Vercel shows a CNAME record. Add it where the kipipl.com DNS is managed.
 
 ## 6. Check before sharing the link
