@@ -5,6 +5,7 @@ export default function Field({ id, label, error, hint, optional, half, options,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined,
     'aria-required': !optional,
+    enterKeyHint: 'next',
     ...rest,
   }
   return (

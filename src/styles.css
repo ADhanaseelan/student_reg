@@ -161,6 +161,8 @@ h3:focus { outline: 0; }
 .form-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .form-title h3 { font-size: 24px; text-transform: uppercase; }
 .form section { padding-top: 34px; }
+.keys { margin-top: 14px; }
+.keys + section { padding-top: 22px; }
 .form h4 { font-size: 16px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; margin-bottom: 18px; }
 .form h5 { font-size: 20px; font-weight: 600; margin: 32px 0 16px; }
 .form h6 { font-size: 17px; font-weight: 600; }

@@ -9,6 +9,7 @@ import Turnstile from './components/Turnstile.jsx'
 import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGREE, QUALIFICATIONS, STATES, TURNSTILE_SITE_KEY } from './config.js'
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
+import { moveOnEnter } from './lib/enterKey.js'
 import { registerCandidate } from './lib/api.js'
 
 const blank = () => ({
@@ -151,11 +152,13 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   }
 
   return (
-    <form className="glass form" onSubmit={submit} noValidate aria-labelledby="form-title">
+    <form className="glass form" onSubmit={submit} onKeyDown={(e) => moveOnEnter(e, Boolean(file))} noValidate aria-labelledby="form-title">
       <div className="form-title">
         <h3 id="form-title">Application: {job ? job.title : 'GET programme'}</h3>
         {job ? <button type="button" className="text-link" onClick={() => set('jobId', '')}>Apply without choosing a job</button> : jobs.length > 0 && <a className="text-link" href="#jobs">Choose a job</a>}
       </div>
+
+      <p className="hint keys">Press Enter to go to the next empty box.</p>
 
       <section>
         <h4>1. Upload resume</h4>
@@ -227,7 +230,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       <section>
         <h4>5. Skills and preferences</h4>
         <div className="grid">
-          <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used.`} {...p('introduction')} />
+          <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used. Press Shift + Enter for a new line.`} {...p('introduction')} />
           <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
           <Field label="Preferred department" options={DEPARTMENTS} {...p('department')} />
           {form.department === 'Other Departments' && <Field label="Which department?" maxLength={80} {...p('otherDepartment')} />}
