@@ -106,7 +106,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fillFromPin() }, [entry])
   // Once the PIN code is known, the area is chosen from its post offices. An area that was typed first is kept.
-  const places = entry ? [...new Set(entry.slice(3))] : []
+  const places = entry ? [...new Set([entry[1], ...entry.slice(3), entry[2]])].filter(Boolean) : []
   const listed = places.length > 0 && !typeArea && (!form.area || places.includes(form.area))
   const showErrors = (found, text) => {
     setErrors(found)
@@ -168,8 +168,26 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   function noPosition() {
     setPlace(null)
     if (/^\d{6}$/.test(live.current.pin.trim())) return
+    openSearch()
+  }
+  function openSearch() {
     setAskPin(true)
-    setTimeout(() => document.getElementById('pin')?.focus(), 60)
+    setTimeout(() => document.getElementById('place-search')?.focus(), 60)
+  }
+  // Runs when Get location is pressed. A computer shows the search at once, because it often has no exact position.
+  function start() {
+    if (fillFromPin()) return true
+    if (window.matchMedia('(pointer: fine)').matches && !/^\d{6}$/.test(pin)) openSearch()
+    return false
+  }
+  function choosePlace(chosen) {
+    byHelp.current = { ...byHelp.current, currentCity: form.currentCity, town: form.town, area: chosen.name }
+    setTypeArea(false)
+    setForm((f) => ({ ...f, pin: chosen.pin, area: chosen.name }))
+    setAskPin(false)
+    clear('pin')
+    clear('area')
+    setTimeout(() => document.getElementById('street')?.focus(), 60)
   }
   // From the list of PIN codes near the candidate. A different address is replaced, an unfinished one is completed.
   function choosePin(value) {
@@ -271,7 +289,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
           <Field label="Town" maxLength={80} {...addressField('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
-          <GetLocation place={place} check={check} pin={pin} askPin={askPin && !place && !/^\d{6}$/.test(pin)} onStart={fillFromPin}
+          <GetLocation place={place} check={check} pin={pin} askPin={askPin && !place && !/^\d{6}$/.test(pin)} onStart={start} onPlace={choosePlace}
             away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
             onReplace={() => putAddress(place.address)} onPin={choosePin} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
