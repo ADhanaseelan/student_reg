@@ -7,7 +7,7 @@ const FAILED = 'Your location could not be found. Turn on GPS and try again.'
 const MARK = { same: 'Same', different: 'Different', empty: 'Not filled', look: 'Check this', unknown: 'Not checked' }
 
 // place is what was found, check compares it with the typed address. Both live in the form, so the result follows every edit.
-export default function GetLocation({ place, check, away, error, onFound, onFailed, onReplace, onAway }) {
+export default function GetLocation({ place, check, pinOk, away, error, onFound, onFailed, onReplace, onAway }) {
   const [state, setState] = useState({ step: 'idle' })
   const stop = (text) => { setState({ step: 'error', text }); onFailed() }
 
@@ -22,7 +22,7 @@ export default function GetLocation({ place, check, away, error, onFound, onFail
     }
     const { latitude: lat, longitude: lng, accuracy } = pos.coords
     // Computers without GPS often guess from the internet connection and can be hundreds of kilometres out.
-    if (accuracy > MAX_ERROR) return stop(`This device could only guess your position to within ${Math.round(accuracy / 1000)} km, so we did not use it. Try on a phone with GPS turned on.`)
+    if (accuracy > MAX_ERROR) return stop(`This device could only guess your position to within ${Math.round(accuracy / 1000)} km, so we did not use it. For an exact check, use a phone with GPS turned on.`)
     setState({ step: 'busy', text: 'Checking your address' })
     const out = await findAddress(lat, lng)
     if (!out.ok) return stop(out.code === 'OFFLINE' ? 'The location check is not available right now.' : 'We found your position but not its address. Try again in a moment.')
@@ -41,9 +41,10 @@ export default function GetLocation({ place, check, away, error, onFound, onFail
         </button>
         <p className="hint">Checks that your address matches where you are, and fills empty boxes.</p>
       </div>
+      {pinOk && <div className="wide match same" role="status"><strong>Your address matches PIN code {pinOk}</strong><p className="hint">PIN code data: India Post, data.gov.in</p></div>}
       <div className="wide" role="status" hidden={!busy && state.step !== 'error' && !place}>
         {busy && <p className="notice">{state.text}</p>}
-        {state.step === 'error' && <p className="error">{state.text} You can still type your address and apply.</p>}
+        {state.step === 'error' && <p className="notice">{state.text} You can still apply: your address is checked with your PIN code instead.</p>}
         {!busy && place && check && (
           <div className={`match ${result}`}>
             <strong>{{ same: 'Your address matches your location', different: 'Your address does not match your location', incomplete: 'Fill in the empty boxes to finish the check', unknown: 'We could not compare this address' }[result]}</strong>

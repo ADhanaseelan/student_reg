@@ -10,6 +10,7 @@ import { CANDIDATE_TYPES, MAX_PURPOSE, DEPARTMENTS, GENDERS, JOIN_BY, NEEDS_DEGR
 import { validate, checkFile } from './lib/validate.js'
 import { readResume } from './lib/readResume.js'
 import { compareAddress } from './lib/matchPlace.js'
+import { lookUpPin, pinResult } from './lib/pins.js'
 import { moveOnEnter } from './lib/enterKey.js'
 import { registerCandidate } from './lib/api.js'
 
@@ -52,7 +53,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
   const [reading, setReading] = useState('')
   const [place, setPlace] = useState(null) // address found by Get location, kept in memory only
-  const [noPlace, setNoPlace] = useState(false) // Get location was tried and failed
+  const [pinData, setPinData] = useState(null) // India Post names for the typed PIN code
   const readCount = useRef(0)
   const submissionId = useRef(newId())
   const heading = useRef(null)
@@ -73,6 +74,15 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const live = useRef(form) // the newest answers, because finding a position takes a few seconds
   live.current = form
   const check = place && compareAddress(form, place)
+  // A GPS match is stronger than the PIN code list, so it settles the address by itself.
+  const pinCheck = (data) => (check?.result === 'same' ? null : pinResult(form, data))
+  const byPin = pinCheck(pinData)
+  const addressField = (name) => ({ ...p(name), error: errors[name] || byPin?.errors[name] })
+  useEffect(() => {
+    let current = true
+    lookUpPin(form.pin.trim()).then((d) => { if (current) setPinData(d) })
+    return () => { current = false }
+  }, [form.pin])
   const showErrors = (found, text) => {
     setErrors(found)
     setMessage(text)
@@ -117,7 +127,6 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   function found(next) {
     const now = live.current
     setPlace(next)
-    setNoPlace(false)
     const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => now[n].trim())
     // The state starts as Tamil Nadu, so it counts as typed only when another part is.
     if (!typed) return putAddress(next.address)
@@ -129,11 +138,13 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     e.preventDefault()
     if (sending) return
     const all = Object.fromEntries(Object.entries(validate(form, file)).filter(([k]) => form.candidateType || !LATER.some((n) => k === n || k.startsWith(`${n}.`))))
+    const pinNow = pinCheck(await lookUpPin(form.pin.trim()))
+    for (const [k, v] of Object.entries(pinNow?.errors || {})) all[k] ||= v
     if (check?.result === 'different' && !form.locationAway) all.locationAway = 'Correct your address, or tick this box.'
     const n = Object.keys(all).length
     if (n) return showErrors(all, count(n))
     if (TURNSTILE_SITE_KEY && !token) return setMessage('Complete the security check, then submit.')
-    const locationCheck = check?.result === 'same' ? 'Matched' : check?.result === 'different' ? 'Different' : place || noPlace ? 'Not available' : 'Not checked'
+    const locationCheck = check?.result === 'same' ? 'Matched' : check?.result === 'different' ? 'Different' : pinNow?.ok ? 'PIN code matched' : 'Not checked'
     setSending(true)
     setMessage('')
     const out = await registerCandidate({ ...form, locationCheck }, file, submissionId.current, token)
@@ -145,7 +156,6 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
     setDone({ id: out.candidateId, name: form.firstName.trim(), job: job?.title })
     setForm(blank())
     setPlace(null)
-    setNoPlace(false)
     setFile(null)
     setAuto(new Set())
     setReading('')
@@ -214,14 +224,14 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       <section>
         <h4>3. Address</h4>
         <div className="grid">
-          <Field label="Current city" autoComplete="address-level2" maxLength={80} {...p('currentCity')} />
+          <Field label="Current city" autoComplete="address-level2" maxLength={80} {...addressField('currentCity')} />
           <Field label="Street name" autoComplete="address-line1" maxLength={200} {...p('street')} />
           <Field label="Area or locality" maxLength={80} {...p('area')} />
-          <Field label="Town" maxLength={80} {...p('town')} />
-          <Field half label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
-          <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
-          <GetLocation place={place} check={check} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''}
-            onFound={found} onFailed={() => { setPlace(null); setNoPlace(true) }} onReplace={() => putAddress(place.address)} onAway={(v) => set('locationAway', v)} />
+          <Field label="Town" maxLength={80} {...addressField('town')} />
+          <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
+          <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
+          <GetLocation place={place} check={check} pinOk={byPin?.ok ? form.pin.trim() : ''} away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''}
+            onFound={found} onFailed={() => { setPlace(null) }} onReplace={() => putAddress(place.address)} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
         </div>
       </section>

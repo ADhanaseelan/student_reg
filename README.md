@@ -61,11 +61,15 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 
 Large screens show the whole site bigger, up to 140% on screens 1820 pixels or wider. Change the `--zoom` values at the top of `src/styles.css`.
 
+## PIN code check
+
+Every address is compared with the India Post list for its PIN code, on any device and without the Google connection. The PIN code must exist, the state and city must fit it, and the town or the area must fit it. The data is in `src/data/pins` (October 2025). To update it, download a newer list and run `tools/build_pins.py`.
+
 ## Get location
 
 The button finds where the candidate is and compares it with the typed address (`src/lib/matchPlace.js`). City, town, state and PIN code must be the same. Small spelling differences and old names (Trichy, Tiruchirappalli) are accepted. The area is compared as a help only, and the street is not compared. If they differ, the candidate must correct the address or tick "I am not there right now".
 
-The result is saved in the **Location Check** column: `Matched`, `Different` (they said they are away), `Not available` (tried, not found) or `Not checked`. It comes from the candidate's browser, so treat it as a help and not as proof.
+The result is saved in the **Location Check** column: `Matched`, `Different` (they said they are away), `PIN code matched` (no GPS, but the address fits its PIN code) or `Not checked`. It comes from the candidate's browser, so treat it as a help and not as proof.
 
 The button reads the phone's GPS position once. `Code.gs` turns it into an address with Google's Maps service, with no API key. The position is not written to the spreadsheet. It works on https and on localhost only, and needs the candidate's permission. Google allows about 1,000 lookups a day on a free account, so `MAX_LOOKUPS_PER_DAY` stops at 900.
 

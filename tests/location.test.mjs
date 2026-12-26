@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { samePlace, compareAddress } from '../src/lib/matchPlace.js'
+import fs from 'node:fs'
+import { samePlace, compareAddress, checkPin } from '../src/lib/matchPlace.js'
 import { loadBackend } from './gas-mock.mjs'
 
 test('spelling variations of one place are the same', () => {
@@ -26,4 +27,14 @@ test('whole address check', () => {
 test('the lookup returns every name of the place', () => {
   const out = loadBackend().post({ action: 'locate', lat: 11.3, lng: 77.7 })
   assert.deepEqual(out.names, ['Periyar Nagar', 'Erode'])
+})
+
+test('the typed address must fit its PIN code', () => {
+  const list = (p) => JSON.parse(fs.readFileSync(new URL(`../src/data/pins/${p.slice(0, 2)}.json`, import.meta.url)))
+  const check = (pin, currentCity, town, area, state = 'Tamil Nadu') => { const r = checkPin({ pin, currentCity, town, area, state }, list(pin)); return r.ok || Object.keys(r.errors).join() }
+  for (const a of [['638001', 'Erodu', 'erode', 'Main Road'], ['638051', 'Erode', 'Chenimalai', 'East Street'], ['638051', 'Erode', 'My Village', 'Basuvapatti'], ['600100', 'Chennai', 'Chennai', 'Medavakkam'], ['620001', 'Trichy', 'Trichy', 'Cantonment'], ['641601', 'Tirupur', 'Tiruppur', 'X Nagar'], ['643001', 'Ooty', 'Ooty', 'Charing Cross'], ['627811', 'Tenkasi', 'Tenkasi', 'Bazaar'], ['560001', 'Bangalore', 'Bengaluru', 'MG Road', 'Karnataka'], ['500081', 'Hyderabad', 'Hyderabad', 'Madhapur', 'Telangana'], ['110075', 'New Delhi', 'Delhi', 'Dwarka', 'Delhi'], ['605001', 'Pondicherry', 'Pondy', 'White Town', 'Puducherry']]) assert.equal(check(...a), true, a.join())
+  assert.equal(check('638714', 'asd', 'asd', 'asd'), 'pin')
+  assert.equal(check('638001', 'asd', 'asd', 'asd'), 'currentCity,town')
+  assert.equal(check('638001', 'Chennai', 'Erode', 'Bazaar'), 'currentCity')
+  assert.equal(check('682001', 'Kochi', 'Kochi', 'Fort'), 'state')
 })
