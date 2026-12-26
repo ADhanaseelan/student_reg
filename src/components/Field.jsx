@@ -1,4 +1,4 @@
-export default function Field({ id, label, error, hint, optional, options, area, value, onChange, wide, auto, ...rest }) {
+export default function Field({ id, label, error, hint, optional, half, options, area, value, onChange, wide, auto, ...rest }) {
   const props = {
     id, name: id, value,
     onChange: (e) => onChange(e.target.value),
@@ -8,8 +8,8 @@ export default function Field({ id, label, error, hint, optional, options, area,
     ...rest,
   }
   return (
-    <div className={`field${wide ? ' wide' : ''}`}>
-      <label htmlFor={id}>{label}{!optional && <span className="star" aria-hidden="true"> *</span>}</label>
+    <div className={`field${wide ? ' wide' : ''}${half ? ' half' : ''}`}>
+      <label htmlFor={id}>{label}{!optional && <span className="star" aria-hidden="true">{'\u00a0*'}</span>}</label>
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       {options ? (
         <select {...props}>
@@ -26,7 +26,7 @@ export default function Field({ id, label, error, hint, optional, options, area,
 export function YesNo({ id, label, hint, error, value, onChange, auto }) {
   return (
     <fieldset className="field wide yes-no" aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}>
-      <legend>{label}<span className="star" aria-hidden="true"> *</span></legend>
+      <legend>{label}<span className="star" aria-hidden="true">{'\u00a0*'}</span></legend>
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <div>
         {['Yes', 'No'].map((v) => (

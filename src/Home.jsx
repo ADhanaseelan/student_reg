@@ -44,7 +44,8 @@ export default function Home({ data }) {
       <section className="band pale" id="campus">
         <div className="wrap">
           <h2>The campus you would work on</h2>
-          <div className="places">
+          <p className="swipe">Swipe to see more photos</p>
+          <div className="places" tabIndex={0} role="group" aria-label="Campus photos">
             {PLACES.map((p) => <figure key={p.title}><img src={p.img} alt={p.alt} loading="lazy" /><figcaption><h3>{p.title}</h3><p>{p.text}</p></figcaption></figure>)}
           </div>
         </div>

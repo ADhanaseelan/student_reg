@@ -1,3 +1,4 @@
+import { newId } from './lib/id.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Field, { YesNo } from './components/Field.jsx'
 import EducationList, { emptyEducation } from './components/EducationList.jsx'
@@ -59,7 +60,7 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
   const [auto, setAuto] = useState(() => new Set()) // fields filled from the resume and not edited since
   const [reading, setReading] = useState('')
   const readCount = useRef(0)
-  const submissionId = useRef(crypto.randomUUID())
+  const submissionId = useRef(newId())
   const heading = useRef(null)
   const moved = useRef(false)
   const onToken = useCallback((t) => setToken(t), [])
@@ -215,15 +216,15 @@ export default function RegisterPage({ choice, jobs, jobsReady }) {
             <Field label="First name" hint="As shown on your government ID" autoComplete="given-name" maxLength={80} {...p('firstName')} />
             <Field label="Last name or initial" hint="As shown on your government ID" autoComplete="family-name" maxLength={80} {...p('lastName')} />
             <Field label="Father's name" wide maxLength={80} {...p('fatherName')} />
-            <Field label="Date of birth" type="date" autoComplete="bday" {...p('dob')} />
-            <Field label="Gender" options={GENDERS} {...p('gender')} />
+            <Field half label="Date of birth" type="date" autoComplete="bday" {...p('dob')} />
+            <Field half label="Gender" options={GENDERS} {...p('gender')} />
             <Field label="Mobile number" type="tel" autoComplete="tel" maxLength={16} placeholder="10-digit number" {...p('mobile')} />
             <Field label="Email address" type="email" autoComplete="email" maxLength={120} {...p('email')} />
             <Field label="Address line 1" wide placeholder="Door number, street, area" autoComplete="address-line1" maxLength={200} {...p('address1')} />
             <Field label="Address line 2" wide optional autoComplete="address-line2" maxLength={200} {...p('address2')} />
-            <Field label="City or town" autoComplete="address-level2" maxLength={80} {...p('city')} />
+            <Field half label="City or town" autoComplete="address-level2" maxLength={80} {...p('city')} />
+            <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
             <Field label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
-            <Field label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
             <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
           </div>}
 

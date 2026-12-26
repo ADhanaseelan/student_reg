@@ -35,7 +35,9 @@ Set both or neither. With only the secret set, every registration is refused.
     npm install
     cp .env.example .env      # paste the /exec URL into VITE_API_URL
     npm run dev
-    npm test                  # backend tests, no Google account needed
+    npm test                  # tests, no Google account needed
+
+To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the Network address it prints.
 
 ## 5. Publish on Vercel
 

@@ -12,6 +12,7 @@ const read = () => window.location.hash.slice(1)
 
 export default function App() {
   const [hash, setHash] = useState(read)
+  const [menu, setMenu] = useState(false)
   const [choice, setChoice] = useState(null)
   const data = useJobs()
   const apply = (c) => { setChoice(c); window.location.hash = 'register' }
@@ -21,7 +22,7 @@ export default function App() {
   const [opened, setOpened] = useState(registering)
 
   useEffect(() => {
-    const change = () => setHash(read())
+    const change = () => { setHash(read()); setMenu(false) }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
@@ -35,11 +36,12 @@ export default function App() {
   return (
     <>
       {DEMO && <p className="demo">Design preview. Nothing you enter here is saved or sent.</p>}
-      <header className="site-head">
+      <header className="site-head" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
         <div className="wrap">
           <a href="#home" className="logo"><img src={logo} alt="Kannan Infra Projects, home" width="696" height="242" /></a>
-          <nav aria-label="Main">{LINKS.map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}</nav>
-          {registering ? <a className="button plain" href="#home">Back to home</a> : <a className="button" href="#register">Register now</a>}
+          <nav id="menu" className={menu ? 'open' : ''} aria-label="Main">{LINKS.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>{t}</a>)}</nav>
+          {registering ? <a className="button plain" href="#home"><span className="long">Back to </span><span className="cap">home</span></a> : <a className="button" href="#register">Register<span className="long">&nbsp;now</span></a>}
+          <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}><span /></button>
         </div>
       </header>
       {/* Home and the form stay loaded, so going back to read about KIPI does not clear the form. */}

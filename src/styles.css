@@ -36,6 +36,16 @@ h1:focus, h2:focus { outline: 0; }
 .site-head nav a { text-decoration: none; font-weight: 600; padding-block: 12px; border-bottom: 3px solid transparent; }
 .site-head nav a:hover { border-color: var(--yellow); }
 
+/* Menu button: phones and tablets only */
+.menu-button { display: none; flex: none; width: 48px; height: 48px; padding: 0; background: none; border: 0; cursor: pointer; }
+.menu-button span, .menu-button span::before, .menu-button span::after { display: block; width: 26px; height: 3px; background: var(--ink); margin: 0 auto; }
+.menu-button span { position: relative; }
+.menu-button span::before, .menu-button span::after { content: ''; position: absolute; left: 0; }
+.menu-button span::before { top: -8px; } .menu-button span::after { top: 8px; }
+.menu-button[aria-expanded=true] span { background: none; }
+.menu-button[aria-expanded=true] span::before { top: 0; rotate: 45deg; } .menu-button[aria-expanded=true] span::after { top: 0; rotate: -45deg; }
+.swipe { display: none; }
+
 /* Hero: the angled facets come from the KIPI logo. */
 .hero { position: relative; min-height: min(780px, calc(100vh - 150px)); display: flex; align-items: center; overflow: hidden; }
 .hero > img { position: absolute; right: 0; top: 0; width: 66%; height: 100%; object-fit: cover; object-position: 55% 50%; }
@@ -152,6 +162,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .form-title { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .form h2 { font-size: 30px; }
 .form-title p, .count { color: var(--soft); }
+.form-title p { white-space: nowrap; }
 .count { margin: 2px 0 26px; }
 .star { color: var(--bad); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
@@ -207,7 +218,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 21px;
 .done .button { margin-top: 28px; }
 
 @media (max-width: 980px) {
+  .site-head .wrap { gap: 12px; }
+  .menu-button { display: block; margin-right: -10px; }
   .site-head nav { display: none; }
+  .site-head nav.open { display: grid; position: absolute; top: 100%; left: 0; right: 0; gap: 0; background: #fff; padding: 4px 20px 16px; border-bottom: 4px solid var(--yellow); max-height: calc(100vh - 80px); overflow-y: auto; }
+  .site-head nav.open a { padding: 15px 0; font-size: 19px; border-bottom: 1px solid var(--rule); }
   .hero { display: block; min-height: 0; }
   .hero > img { position: static; width: 100%; height: 300px; }
   .facet { inset: auto; left: 0; right: 0; top: 262px; height: 39px; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
@@ -228,19 +243,51 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); width: 21px;
   .stepper li:last-child { flex: none; }
   .stepper li::before { z-index: 1; }
   .stepper li + li::after { display: none; }
-  .stepper li:not(:last-child)::after { display: block; content: ''; left: 24px; right: 0; top: 13px; width: auto; height: 2px; background: var(--rule); }
+  .stepper li:not(:last-child)::after { display: block; position: absolute; content: ''; left: 24px; right: 0; top: 13px; width: auto; height: 2px; background: var(--rule); }
   .stepper span, .stepper button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .register-grid { gap: 26px; }
 }
 @media (max-width: 620px) {
-  .logo img { height: 44px; }
-  .site-head .button { padding-inline: 16px; }
-  .places { grid-template-columns: minmax(0, 1fr); }
-  .places figure, .places figure:nth-child(-n+2) { grid-column: auto; }
+  body { font-size: 16px; }
+  .wrap, .hero-panel { width: calc(100% - 32px); }
+  .logo img { height: 42px; }
+  .site-head .wrap { height: 66px; }
+  .site-head .button { padding-inline: 16px; min-height: 44px; }
+  .site-head .long { display: none; }
+  .cap { text-transform: capitalize; }
+  .band { padding-block: 52px; }
+  .hero > img { height: 250px; }
+  .hero .a { top: 212px; } .hero .b { top: 222px; } .hero .c { top: 232px; }
+  .hero-panel p { font-size: 18px; margin-block: 14px 24px; }
+  .hero .actions > .button { width: 100%; }
+  .lead { font-size: 18px; }
+  .job-card { padding: 16px 18px; }
+  /* Job page: the key facts come first and Apply now stays in reach. */
+  .job-body aside { display: contents; }
+  .job-body { gap: 18px; }
+  .facts { order: -1; margin-bottom: 14px; }
+  .job-body .job-card { margin-top: 0; }
+  .job-body aside h2 { margin: 18px 0 0; }
+  .job-head { margin-bottom: 20px; padding-bottom: 22px; }
+  .job-head .button { position: fixed; z-index: 5; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; box-shadow: 0 0 0 12px #fff; }
+  body:has(.job-head) footer { padding-bottom: 110px; }
+  .apply-head { padding-bottom: 16px; margin-bottom: 22px; }
+  .apply-head h1 { font-size: 25px; }
+  .form h2 { font-size: 27px; }
+  .hiring { gap: 20px; margin-block: 28px; }
+  .hiring li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 16px; }
+  .hiring li::before { grid-row: span 2; }
+  .saved { text-align: left; }
+  .swipe { display: block; color: var(--soft); margin-top: 10px; }
+  .places { display: flex; gap: 14px; margin: 18px -16px 0; padding: 0 16px 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
+  .places figure { flex: 0 0 82%; scroll-snap-align: start; }
   .page { padding-block: 26px 60px; }
-  .page-head .field, .job-head .button { width: 100%; }
+  .page-head .field { width: 100%; }
   .hiring { grid-template-columns: minmax(0, 1fr); }
-  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid { gap: 20px 14px; }
+  .grid > * { grid-column: 1 / -1; }
+  .grid > .half { grid-column: auto; }
+  .half input, .half select { padding-inline: 10px; }
   .upload { flex-direction: column; align-items: stretch; }
   .review dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .form-actions .button { flex: 1; min-width: 0 !important; }

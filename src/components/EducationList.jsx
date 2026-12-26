@@ -1,8 +1,9 @@
+import { newId } from '../lib/id.js'
 import Field from './Field.jsx'
 import { MAX_EDUCATION } from '../config.js'
 
 export const emptyEducation = () => ({
-  key: crypto.randomUUID(), institution: '', qualification: '', specialization: '', fromYear: '', toYear: '', score: '', scoreType: 'Percentage',
+  key: newId(), institution: '', qualification: '', specialization: '', fromYear: '', toYear: '', score: '', scoreType: 'Percentage',
 })
 
 export default function EducationList({ rows, errors, onChange, needsBranch }) {
@@ -28,8 +29,8 @@ export default function EducationList({ rows, errors, onChange, needsBranch }) {
               <Field label="College or school name" wide maxLength={160} {...p('institution')} />
               <Field label="Degree or course" placeholder="Such as B.E., Diploma, HSC" maxLength={80} {...p('qualification')} />
               <Field label="Department or specialization" optional={!(i === 0 && needsBranch)} maxLength={120} {...p('specialization')} />
-              <Field label="From year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('fromYear')} />
-              <Field label="To year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('toYear')} />
+              <Field half label="From year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('fromYear')} />
+              <Field half label="To year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('toYear')} />
               <Field label={r.scoreType === 'CGPA' ? 'CGPA (out of 10)' : 'Percentage'} inputMode="decimal" maxLength={6} {...p('score')} />
               <fieldset className="field choice">
                 <legend>Marks given as</legend>
