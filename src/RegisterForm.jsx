@@ -59,7 +59,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   const set = (name, value) => { setForm((f) => ({ ...f, [name]: value })); clear(name); setMessage(''); edited(name) }
   const p = (name) => ({ auto: auto.has(name), id: name, value: form[name], error: errors[name], onChange: (v) => set(name, v) })
 
-  useEffect(() => { if (choice) setForm((f) => ({ ...f, jobId: choice.jobId || '', department: choice.department || f.department })) }, [choice])
+  useEffect(() => { if (choice) setForm((f) => ({ ...f, jobId: choice.jobId || '', department: DEPARTMENTS.includes(choice.department) ? choice.department : f.department })) }, [choice])
   useEffect(() => { if (!done) save({ form }) }, [form, done])
   useEffect(() => { if (done) { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: 'center' }) } }, [done])
 
@@ -192,13 +192,13 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       <section>
         <h4>3. Address</h4>
         <div className="grid">
-          <GetLocation onAddress={fillAddress} />
           <Field label="Current city" autoComplete="address-level2" maxLength={80} {...p('currentCity')} />
           <Field label="Street name" autoComplete="address-line1" maxLength={200} {...p('street')} />
           <Field label="Area or locality" maxLength={80} {...p('area')} />
           <Field label="Town" maxLength={80} {...p('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...p('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...p('pin')} />
+          <GetLocation onAddress={fillAddress} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
         </div>
       </section>
@@ -229,10 +229,8 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
         <div className="grid">
           <Field label="Short introduction" wide area maxLength={1000} hint={`At least 30 characters. ${form.introduction.length} of 1000 used.`} {...p('introduction')} />
           <Field label="Skills" wide placeholder="Such as AutoCAD, machine maintenance, Python" maxLength={500} {...p('skills')} />
-          {job ? <p className="notice wide">Department: <strong>{job.department}</strong></p> : <>
-            <Field label="Preferred department" options={DEPARTMENTS} {...p('department')} />
-            {form.department === 'Other Departments' && <Field label="Which department?" maxLength={80} {...p('otherDepartment')} />}
-          </>}
+          <Field label="Preferred department" options={DEPARTMENTS} {...p('department')} />
+          {form.department === 'Other Departments' && <Field label="Which department?" maxLength={80} {...p('otherDepartment')} />}
           <Field label="When can you join?" options={JOIN_BY} {...p('joinBy')} />
           <YesNo label="Can you work on site at the plant or quarry?" {...p('siteWork')} />
         </div>

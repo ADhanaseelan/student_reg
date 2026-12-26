@@ -69,9 +69,9 @@ The button reads the phone's GPS position once. `Code.gs` turns it into an addre
 
 HR manages openings in the **Jobs** tab of the spreadsheet. No code change is needed.
 
-- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds the first opening, the GET role in Mechanical.
+- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds the first opening, the GET role for any stream.
 - `Job ID` uses letters, numbers and hyphens, and must be different for each job.
-- `Department` should match one of the site's department names.
+- `Department` can be empty. If it matches one of the site's department names, the form selects it for the candidate, who can still change it.
 - Put each responsibility and qualification on its own line inside the cell (Alt+Enter, or Option+Enter on a Mac).
 - A job disappears by itself after its `Last Date` (YYYY-MM-DD).
 
@@ -85,7 +85,7 @@ If you ran `setup` with an earlier version of `Code.gs`, delete the `SHEET_ID` s
 
 All company text is in `src/content.js` and all photos are in `src/images`. The facts and photos come from www.kipipl.com.
 
-**HR must confirm before launch:** `BENEFITS`, the `HIRING` steps, `GET_JOB` and the first opening.
+**HR must confirm before launch:** the `HIRING` steps, `GET_JOB` and the first opening.
 
 ## Filling the form from a resume
 

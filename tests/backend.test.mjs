@@ -156,10 +156,10 @@ test('only open jobs are listed, and an application records its job', () => {
   assert.deepEqual(jobs[1].responsibilities, ['One', 'Two'])
   assert.equal(jobs[1].posted, '2026-12-20')
   assert.equal(b.post(good({ jobId: 'J003' })).code, 'JOB_CLOSED')
-  assert.ok(b.post(good({ jobId: 'J002', department: '' })).ok)
+  assert.ok(b.post(good({ jobId: 'J002', department: 'EEE' })).ok)
   const [head, saved] = b.sheets.Candidates.rows
   assert.equal(saved[head.indexOf('Job Title')], 'Plant Engineer')
-  assert.equal(saved[head.indexOf('Department')], 'Mechanical Engineering')
+  assert.equal(saved[head.indexOf('Department')], 'EEE')
 })
 
 test('experience records are saved in their own sheet', () => {

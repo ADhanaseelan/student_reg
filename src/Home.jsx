@@ -3,7 +3,7 @@ import Steps from './components/Steps.jsx'
 import RegisterForm from './RegisterForm.jsx'
 import { CivilMan, CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
 import { DrawingScene, GrowScene, PlantScene } from './art/Scenes.jsx'
-import { FIGURES, PLACES, BENEFITS, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
+import { FIGURES, PLACES, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
 
 const SCENES = [PlantScene, DrawingScene, GrowScene]
 const WHO = [
@@ -70,8 +70,6 @@ export default function Home({ data, choice }) {
           <Label>Learn by doing</Label>
           <div className="head"><h2>Why join us?</h2><p>This is the right place to learn and grow, because the work is real and the people who do it are close by.</p></div>
           <div className="why">{WHY.map(([t, d], i) => { const Scene = SCENES[i]; return <article key={t}><Scene /><div><h3>{t}</h3><p>{d}</p></div></article> })}</div>
-          <dl className="benefits">{BENEFITS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-          <p className="note">Benefits depend on the role. HR will confirm yours in the offer.</p>
         </div>
       </section>
 

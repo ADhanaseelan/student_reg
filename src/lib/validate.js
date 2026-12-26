@@ -88,10 +88,8 @@ export function validate(f, file) {
     if (!e[k('score')] && !(/^\d{1,3}(\.\d{1,2})?$/.test(r.score.trim()) && +r.score > 0 && +r.score <= max)) e[k('score')] = `Enter a number up to ${max}.`
   })
 
-  if (!f.jobId) {
-    pick('department', DEPARTMENTS)
-    if (f.department === 'Other Departments') need('otherDepartment')
-  }
+  pick('department', DEPARTMENTS)
+  if (f.department === 'Other Departments') need('otherDepartment')
   pick('siteWork', YES_NO)
   pick('joinBy', JOIN_BY)
   if (!f.consent) e.consent = 'Tick the box to continue.'

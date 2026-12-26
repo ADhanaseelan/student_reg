@@ -75,7 +75,7 @@ export function JobPage({ id, data, onApply }) {
       <a className="text-link" href="#jobs">All openings</a>
       <div className="job-head">
         <div><h1>{job.title}</h1><Tags job={job} /></div>
-        <button type="button" className="button big" onClick={() => onApply({ jobId: job.id })}>Apply now</button>
+        <button type="button" className="button big" onClick={() => onApply({ jobId: job.id, department: job.department })}>Apply now</button>
       </div>
       <div className="job-body">
         <div className="job-text">

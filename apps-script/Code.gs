@@ -65,11 +65,11 @@ function setup() {
   });
   // The first opening. Only rows with Status "Open" appear on the website.
   write_(jobs, [[
-    'GET-001', 'Open', 'Graduate Engineering Trainee (GET), Mechanical', 'Mechanical Engineering', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
-    'Learn how a working crusher and sand plant runs, and help the maintenance team keep it running. You will work beside experienced engineers on the campus.',
-    ['Inspect crushers, screens and conveyors each day', 'Help plan and carry out maintenance', 'Record breakdowns and find their causes', 'Follow site safety rules and report hazards'].join('\n'),
-    ['Diploma or B.E. in Mechanical Engineering', 'Able to read machine drawings', 'Willing to work on site'].join('\n'),
-    ['Project or internship in a plant or workshop', 'Basic knowledge of hydraulics'].join('\n'),
+    'GET-001', 'Open', 'Graduate Engineering Trainee (GET)', '', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
+    'Learn how a working quarry, sand plant, concrete plant and block line run, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
+    ['Help run and check plant equipment each day', 'Test sand, concrete and blocks for quality', 'Measure, record and report work on site', 'Follow site safety rules and report hazards'].join('\n'),
+    ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'].join('\n'),
+    'A project or internship in a plant, workshop or site',
   ]]);
   props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
   console.log('Spreadsheet: ' + ss.getUrl());
@@ -198,7 +198,6 @@ function register_(body) {
     const job = openJobs_().filter(function (j) { return j.id === data.jobId; })[0];
     if (!job) return { ok: false, code: 'JOB_CLOSED' };
     data.jobTitle = job.title;
-    data.department = job.department;
   }
 
   if (!captchaOk_(body.captchaToken)) return { ok: false, code: 'CAPTCHA' };
@@ -404,7 +403,7 @@ function validate_(b) {
   }
 
   d.jobId = text('jobId', 40, false);
-  d.department = d.jobId ? '' : oneOf('department', DEPARTMENTS);
+  d.department = oneOf('department', DEPARTMENTS);
   d.otherDepartment = text('otherDepartment', 80, d.department === 'Other Departments');
   d.siteWork = oneOf('siteWork', YES_NO);
   d.joinBy = oneOf('joinBy', JOIN_BY);

@@ -53,19 +53,13 @@ export const GET_JOB = {
 }
 // The same opening that setup() writes to the Jobs sheet. It is shown only until the site is connected to that sheet.
 export const FIRST_OPENING = {
-  id: 'GET-001', status: 'Open', title: 'Graduate Engineering Trainee (GET), Mechanical', department: 'Mechanical Engineering', location: 'Chennimalai, Erode', type: 'Full time', openings: '', experience: 'Fresher', posted: '2026-12-26', lastDate: '',
-  description: 'Learn how a working crusher and sand plant runs, and help the maintenance team keep it running. You will work beside experienced engineers on the campus.',
-  responsibilities: ['Inspect crushers, screens and conveyors each day', 'Help plan and carry out maintenance', 'Record breakdowns and find their causes', 'Follow site safety rules and report hazards'],
-  basic: ['Diploma or B.E. in Mechanical Engineering', 'Able to read machine drawings', 'Willing to work on site'],
-  preferred: ['Project or internship in a plant or workshop', 'Basic knowledge of hydraulics'],
+  id: 'GET-001', status: 'Open', title: 'Graduate Engineering Trainee (GET)', department: '', location: 'Chennimalai, Erode', type: 'Full time', openings: '', experience: 'Fresher', posted: '2026-12-26', lastDate: '',
+  description: 'Learn how a working quarry, sand plant, concrete plant and block line run, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
+  responsibilities: ['Help run and check plant equipment each day', 'Test sand, concrete and blocks for quality', 'Measure, record and report work on site', 'Follow site safety rules and report hazards'],
+  basic: ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'],
+  preferred: ['A project or internship in a plant, workshop or site'],
 }
 export { farmhouse }
-
-// Benefits named in KIPI's own job posts.
-export const BENEFITS = [
-  ['Health insurance', 'Support with medical costs when you need it.'],
-  ['Provident Fund', 'Savings for your future that grow while you work.'],
-]
 
 // The hiring steps shown under "How the programme works".
 export const HIRING = [
