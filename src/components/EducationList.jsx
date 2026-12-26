@@ -20,7 +20,7 @@ export default function EducationList({ rows, errors, onChange, needsBranch }) {
         return (
           <div className="record" key={r.key} role="group" aria-label={`Education record ${i + 1}`}>
             <div className="record-head">
-              <h3>{i === 0 ? 'Latest qualification' : `Qualification ${i + 1}`}</h3>
+              <h6>{i === 0 ? 'Latest qualification' : `Qualification ${i + 1}`}</h6>
               {rows.length > 1 && (
                 <button type="button" className="text-link" aria-label={`Remove education record ${i + 1}`} onClick={() => onChange(rows.filter((_, n) => n !== i), 'education')}>Remove</button>
               )}

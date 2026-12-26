@@ -1,6 +1,6 @@
 # student_reg: KIPI careers and candidate registration
 
-Company careers site for Kannan Infra Projects (KIPIPL), with current openings, a page for each job, and a seven-step application form (`/#register`).
+Company careers site for Kannan Infra Projects (KIPIPL), with current openings, a page for each job, and an application form at the end of the start page (`/#register`).
 
 React + Vite website, Google Apps Script backend, Google Sheets database, private Google Drive resume storage.
 
@@ -54,8 +54,8 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 
 ## Start page pictures and drawings
 
-- The large photo at the top is `src/images/plant-aerial.jpg`. To use another one, such as the daylight farmhouse photo, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Change its description in `src/Home.jsx` too.
-- The four people are drawn in code in `src/art/People.jsx`, so they stay sharp at every size.
+- The photo behind the title is `src/images/farmhouse.jpg`. To use another one, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Its description is in `src/Home.jsx`.
+- The four people are drawn in code in `src/art/People.jsx`, and the card pictures and icons in `src/art/Scenes.jsx`, so they stay sharp at every size.
 
 ## Get location
 
@@ -87,7 +87,7 @@ All company text is in `src/content.js` and all photos are in `src/images`. The 
 
 When a candidate uploads a PDF or DOCX, `src/lib/readResume.js` reads its text in the browser and `src/lib/parseResume.js` looks for the name, contact details, address, education, skills and experience. No AI service is used and nothing is sent anywhere at this point.
 
-It only fills empty fields, marks them "From your resume", and never replaces what the candidate typed. Scanned resumes and old .doc files cannot be read, so those candidates type their details. Unusual layouts may give missing or wrong values, which is why the candidate reviews every step.
+It only fills empty fields, marks them "From your resume", and never replaces what the candidate typed. Scanned resumes and old .doc files cannot be read, so those candidates type their details. Unusual layouts may give missing or wrong values, which is why the candidate checks every field.
 
 ## Registration rules
 

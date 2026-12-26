@@ -43,7 +43,7 @@ export function JobsPage({ data }) {
       <div className="page-head">
         <h1>Current openings</h1>
         {departments.length > 1 && (
-          <div className="field">
+          <div className="field box">
             <label htmlFor="job-filter">Department</label>
             <select id="job-filter" value={department} onChange={(e) => setDepartment(e.target.value)}>
               <option value="">All departments</option>

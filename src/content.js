@@ -6,8 +6,6 @@ import excavators from './images/excavators.jpg'
 import tipper from './images/tipper.jpg'
 import fleet from './images/readymix-fleet.jpg'
 import blockMachine from './images/block-machine.jpg'
-import conveyor from './images/conveyor.jpg'
-import thermal from './images/thermal-plant.jpg'
 import farmhouse from './images/farmhouse.jpg'
 
 export const FIGURES = [
@@ -39,9 +37,9 @@ export const ABOUT = [
 export const LEARN = ['Real-world exposure on a working campus', 'Core engineering knowledge you can use', 'A place to learn, ask questions and grow']
 
 export const WHY = [
-  { img: blockMachine, alt: 'Control panel of the solid block machine', title: 'Real-world exposure', text: 'Work with the quarry, crushers, concrete plant and block line, not only with models and slides.' },
-  { img: thermal, alt: 'Thermal sand drying and sieving unit', title: 'Core engineering knowledge', text: 'See why machines fail, how concrete gains strength and how heat and sound sieve fine sand.' },
-  { img: conveyor, alt: 'Long conveyor carrying sand across the plant', title: 'The right place to learn and grow', text: 'One campus covers mining, materials, machines, logistics, IT and computer vision, so you can find what suits you.' },
+  ['Real-world exposure', 'Work with the quarry, crushers, concrete plant and block line, not only with models and slides.'],
+  ['Core engineering knowledge', 'See why machines fail, how concrete gains strength and how heat and sound sieve fine sand.'],
+  ['The right place to learn and grow', 'One campus covers mining, materials, machines, logistics, IT and computer vision, so you can find what suits you.'],
 ]
 
 // DRAFT: HR to confirm the duties and requirements.

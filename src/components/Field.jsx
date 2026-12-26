@@ -8,15 +8,15 @@ export default function Field({ id, label, error, hint, optional, half, options,
     ...rest,
   }
   return (
-    <div className={`field${wide ? ' wide' : ''}${half ? ' half' : ''}`}>
+    <div className={`field box${wide ? ' wide' : ''}${half ? ' half' : ''}`}>
       <label htmlFor={id}>{label}{!optional && <span className="star" aria-hidden="true">{'\u00a0*'}</span>}</label>
-      {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       {options ? (
         <select {...props}>
           <option value="">Select an option</option>
           {options.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : area ? <textarea rows={4} {...props} /> : <input type="text" {...props} />}
+      {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       {auto && !error && <p className="from-resume">From your resume. Please check.</p>}
       {error && <p className="error" id={`${id}-error`}>{error}</p>}
     </div>

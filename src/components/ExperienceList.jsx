@@ -17,7 +17,7 @@ export default function ExperienceList({ rows, errors, onChange }) {
         return (
           <div className="record" key={r.key} role="group" aria-label={`Job ${i + 1}`}>
             <div className="record-head">
-              <h3>{i === 0 ? 'Latest job' : `Job ${i + 1}`}</h3>
+              <h6>{i === 0 ? 'Latest job' : `Job ${i + 1}`}</h6>
               {rows.length > 1 && <button type="button" className="text-link" aria-label={`Remove job ${i + 1}`} onClick={() => onChange(rows.filter((_, n) => n !== i), 'experience')}>Remove</button>}
             </div>
             <div className="grid">

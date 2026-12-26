@@ -12,7 +12,7 @@ export default function Turnstile({ onToken, resetKey }) {
     const draw = () => {
       if (gone || !window.turnstile) return
       id = window.turnstile.render(box.current, {
-        sitekey: TURNSTILE_SITE_KEY, theme: 'light',
+        sitekey: TURNSTILE_SITE_KEY, theme: 'dark',
         callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => onToken(''),
       })
     }
