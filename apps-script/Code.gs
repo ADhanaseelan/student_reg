@@ -51,7 +51,7 @@ const EDUCATION_HEADERS = ['Candidate ID', 'Institution Name', 'Qualification', 
 function setup() {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('SHEET_ID')) {
-    console.log('Already set up: ' + SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getUrl());
+    logLinks_(SpreadsheetApp.openById(props.getProperty('SHEET_ID')), DriveApp.getFolderById(props.getProperty('FOLDER_ID')));
     return;
   }
   const folder = DriveApp.createFolder('KIPI Careers - Resumes (Private)');
@@ -75,7 +75,14 @@ function setup() {
     'A project or internship in a plant, workshop or site',
   ]]);
   props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
+  logLinks_(ss, folder);
+}
+
+/** Run setup() again at any time to see these links. */
+function logLinks_(ss, folder) {
   console.log('Spreadsheet: ' + ss.getUrl());
+  // Opens only for people the spreadsheet is shared with. Each click downloads the newest data.
+  console.log('Download as Excel: https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx');
   console.log('Resume folder: ' + folder.getUrl());
 }
 

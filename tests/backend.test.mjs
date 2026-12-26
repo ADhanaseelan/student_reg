@@ -190,3 +190,11 @@ test('saves the location result, and adds the column to an older sheet', () => {
   assert.equal(i, b.ctx.lists.CANDIDATE_HEADERS.length - 1)
   assert.deepEqual(s.rows.slice(1).map((r) => r[i]), ['Matched', 'Not checked'])
 })
+
+test('setup shows the Excel link, and running it again changes nothing', () => {
+  const b = loadBackend(), log = []
+  b.ctx.console.log = (t) => log.push(t)
+  b.post(good()); b.ctx.setup()
+  assert.ok(log.includes('Download as Excel: https://docs.google.com/spreadsheets/d/SHEET/export?format=xlsx'))
+  assert.equal(b.sheets.Candidates.rows.length, 2)
+})

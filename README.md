@@ -18,6 +18,10 @@ Use a company Google account, not a personal one. That account owns all candidat
 
 When you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version. This keeps the same URL.
 
+### Open the applications in Excel
+
+Every application is saved in the spreadsheet at once. To get an Excel file, use File > Download > Microsoft Excel (.xlsx), or the "Download as Excel" link that `setup` shows. Each click gives the newest data. The Excel file is a copy: change the Application Status in the spreadsheet, not in the copy.
+
 ## 2. Give HR access
 
 Share the spreadsheet and the resume folder with each HR person by email. Keep General access on **Restricted** for both.
